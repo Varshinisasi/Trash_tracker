@@ -1,53 +1,75 @@
+import 'package:flutter/material.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:firebase_auth/firebase_auth.dart';
 
 class NotificationService {
-  static final FirebaseMessaging _messaging = FirebaseMessaging.instance;
+  final String truckId;
+  final BuildContext context;
 
+  NotificationService({required this.truckId, required this.context});
+
+  static final FirebaseMessaging _messaging = FirebaseMessaging.instance;
   static final FlutterLocalNotificationsPlugin _localNotifications =
       FlutterLocalNotificationsPlugin();
 
-  /// Initialize notifications
-  static Future<void> initialize() async {
-    /// request permission (mobile + web)
+  Future<void> initialize() async {
     await _messaging.requestPermission();
 
-    /// get device token
     final token = await _messaging.getToken();
-
-    final user = FirebaseAuth.instance.currentUser;
-
-    if (token != null && user != null) {
-      await FirebaseFirestore.instance.collection("users").doc(user.uid).update(
+    if (token != null) {
+      await FirebaseFirestore.instance.collection("trucks").doc(truckId).update(
         {"fcmToken": token},
       );
     }
 
-    /// foreground notifications
+    const androidSettings = AndroidInitializationSettings(
+      '@mipmap/ic_launcher',
+    );
+    const iosSettings = DarwinInitializationSettings();
+    const initSettings = InitializationSettings(
+      android: androidSettings,
+      iOS: iosSettings,
+    );
+
+    await _localNotifications.initialize(
+      initSettings,
+      onDidReceiveNotificationResponse: (details) {
+        if (details.payload == "pickup_request") {
+          Navigator.pushNamed(context, "/driverPickups");
+        }
+      },
+    );
+
     FirebaseMessaging.onMessage.listen((RemoteMessage message) {
       final notification = message.notification;
-
       if (notification != null) {
         _showLocalNotification(
-          notification.title ?? "",
+          notification.title ?? "New Notification",
           notification.body ?? "",
+          payload: "pickup_request",
         );
       }
     });
+
+    FirebaseMessaging.onMessageOpenedApp.listen((RemoteMessage message) {
+      Navigator.pushNamed(context, "/driverPickups");
+    });
   }
 
-  static Future<void> _showLocalNotification(String title, String body) async {
+  Future<void> _showLocalNotification(
+    String title,
+    String body, {
+    String payload = "",
+  }) async {
     const android = AndroidNotificationDetails(
-      "complaint_channel",
-      "Complaint Notifications",
+      "pickup_channel",
+      "Pickup Notifications",
       importance: Importance.max,
       priority: Priority.high,
     );
-
     const details = NotificationDetails(android: android);
 
-    await _localNotifications.show(0, title, body, details);
+    await _localNotifications.show(0, title, body, details, payload: payload);
   }
 }

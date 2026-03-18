@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'firebase_options.dart';
 import 'screens/login_screen.dart';
-import 'services/notification_service.dart';
 import 'screens/resident/notification_screen.dart';
 
 void main() async {
@@ -10,8 +9,12 @@ void main() async {
 
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
 
-  await NotificationService.initialize();
+  // ❌ Remove this:
+  // await NotificationService.initialize();
 
+  // ✅ Correct: you need to create an instance
+  // If truckId and context are not available yet (like on login), you should call initialize
+  // after login, passing the truckId and context
   runApp(const MyApp());
 }
 
@@ -22,9 +25,7 @@ class MyApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return MaterialApp(
       debugShowCheckedModeBanner: false,
-
       initialRoute: "/login",
-
       routes: {
         "/login": (context) => const LoginScreen(),
         "/notifications": (context) => const NotificationScreen(),

@@ -3,6 +3,7 @@ import '../services/auth_service.dart';
 import 'signup_screen.dart';
 import 'resident/dashboard_screen.dart';
 import 'officer/officer_dashboard.dart';
+import 'driver/dashboard.dart';
 import 'admin/admin_dashboard.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
@@ -55,8 +56,16 @@ class _LoginScreenState extends State<LoginScreen> {
       if (user != null) {
         await navigateByRole(user.uid);
       }
-    } catch (e) {
-      showError("Login failed");
+    } on FirebaseAuthException catch (e) {
+      if (e.code == 'user-not-found') {
+        showError("No account found with this email.");
+      } else if (e.code == 'wrong-password') {
+        showError("Incorrect password.");
+      } else if (e.code == 'invalid-email') {
+        showError("Invalid email format.");
+      } else {
+        showError(e.message ?? "Login failed");
+      }
     }
 
     setState(() => isLoading = false);
@@ -135,8 +144,10 @@ class _LoginScreenState extends State<LoginScreen> {
       nextScreen = const OfficerDashboard();
     } else if (role == "Admin") {
       nextScreen = const AdminDashboard();
-    } else {
+    } else if (role == "Resident") {
       nextScreen = const DashboardScreen();
+    } else {
+      nextScreen = const DriverDashboard();
     }
 
     if (!mounted) return;
