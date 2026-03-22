@@ -127,7 +127,7 @@ class _ImageClassificationScreenState extends State<ImageClassificationScreen>
       // For FastAPI route mounted under Gradio, use /predict_api directly.
       // If the space is sleeping, the first request wakes it up (can take ~30s).
       const apiUrl =
-          "https://jayasri0509-waste-classifier.hf.space/predict_api";
+          "https://jayasri0509-waste-classifier-model.hf.space/predict";
 
       var request = http.MultipartRequest('POST', Uri.parse(apiUrl));
 
