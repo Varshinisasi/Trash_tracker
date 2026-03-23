@@ -2,39 +2,35 @@ import 'dart:html' as html;
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 
-// ─── THEME ────────────────────────────────────────────────────────────────────
-const _bg = Color(0xFFF5F7FA);
-const _surface = Color(0xFFFFFFFF);
-const _accent = Color(0xFF3B5BDB);
-const _accentLight = Color(0xFFEEF2FF);
-const _success = Color(0xFF2F9E44);
-const _successLight = Color(0xFFEBFBEE);
-const _danger = Color(0xFFE03131);
-const _dangerLight = Color(0xFFFFF5F5);
-const _textPrimary = Color(0xFF1A1F36);
-const _textSecondary = Color(0xFF6B7280);
-const _border = Color(0xFFE5E7EB);
-const _officerColor = Color(0xFF7048E8);
-const _officerLight = Color(0xFFF3F0FF);
-const _driverColor = Color(0xFF1C7ED6);
-const _driverLight = Color(0xFFE7F5FF);
+// ─── THEME COLORS ───────────────────────────────────────────────────────────
+const _bg = Color(0xFF0D1117);
+const _surface = Color(0xFF161B22);
+const _card = Color(0xFF21262D);
+const _accent = Color(0xFF39D353);
+const _textPrimary = Color(0xFFE6EDF3);
+const _textSecondary = Color(0xFF8B949E);
+const _border = Color(0xFF30363D);
+const _success = Color(0xFF238636);
+const _danger = Color(0xFFDA3633);
+const _driverColor = Color(0xFF58A6FF);
+const _officerColor = Color(0xFFBC8CFF);
+const _driverLight = Color(0x1F58A6FF);
+const _officerLight = Color(0x1FBC8CFF);
+const _dangerLight = Color(0x1FDA3633);
+const _accentLight = Color(0x1F39D353);
 
 // ─── HELPERS ──────────────────────────────────────────────────────────────────
 bool _isUrl(String v) => v.startsWith("http://") || v.startsWith("https://");
 
-/// Extract a readable filename from a Cloudinary / any URL
 String _fileNameFromUrl(String url) {
   try {
-    final seg = Uri.parse(
-      url,
-    ).pathSegments.lastWhere((s) => s.isNotEmpty, orElse: () => "document");
+    final seg = Uri.parse(url).pathSegments.lastWhere((s) => s.isNotEmpty, orElse: () => "document");
     return seg.split("?").first;
   } catch (_) {
     return "document";
   }
 }
 
-/// Open URL in a new browser tab — works on Flutter Web without url_launcher
 void _openUrl(String url) {
   html.window.open(url, '_blank');
 }
@@ -82,6 +78,7 @@ class _PendingApprovalsTabState extends State<PendingApprovalsTab>
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           _TopBar(tabController: _tabController),
+          const SizedBox(height: 24),
           Expanded(
             child: TabBarView(
               controller: _tabController,
@@ -104,89 +101,68 @@ class _TopBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      color: _surface,
-      padding: const EdgeInsets.fromLTRB(24, 26, 24, 0),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Container(
-                width: 40,
-                height: 40,
-                decoration: BoxDecoration(
-                  color: _accentLight,
-                  borderRadius: BorderRadius.circular(11),
-                ),
-                child: const Icon(
-                  Icons.pending_actions_rounded,
-                  color: _accent,
-                  size: 20,
-                ),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: _accent.withOpacity(0.1),
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: _accent.withOpacity(0.3)),
               ),
-              const SizedBox(width: 12),
-              const Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    "Pending Approvals",
-                    style: TextStyle(
-                      fontSize: 20,
-                      fontWeight: FontWeight.w800,
-                      color: _textPrimary,
-                      fontFamily: 'Georgia',
-                      letterSpacing: -0.4,
-                    ),
+              child: const Icon(Icons.verified_user_rounded, color: _accent, size: 24),
+            ),
+            const SizedBox(width: 20),
+            const Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  "Review Queue",
+                  style: TextStyle(
+                    fontSize: 24,
+                    fontWeight: FontWeight.bold,
+                    color: _textPrimary,
+                    letterSpacing: -0.5,
                   ),
-                  Text(
-                    "Review and approve new registrations",
-                    style: TextStyle(fontSize: 12, color: _textSecondary),
-                  ),
-                ],
-              ),
-            ],
+                ),
+                Text(
+                  "Gatekeeping the TrashTracker ecosystem",
+                  style: TextStyle(fontSize: 14, color: _textSecondary),
+                ),
+              ],
+            ),
+          ],
+        ),
+        const SizedBox(height: 32),
+        Container(
+          height: 48,
+          decoration: BoxDecoration(
+            color: _surface,
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: _border),
           ),
-          const SizedBox(height: 18),
-          TabBar(
+          child: TabBar(
             controller: tabController,
+            indicator: BoxDecoration(
+              color: _accent.withOpacity(0.1),
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(color: _accent.withOpacity(0.3)),
+            ),
+            indicatorSize: TabBarIndicatorSize.tab,
+            dividerColor: Colors.transparent,
             labelColor: _accent,
             unselectedLabelColor: _textSecondary,
-            indicatorColor: _accent,
-            indicatorWeight: 2.5,
-            labelStyle: const TextStyle(
-              fontSize: 13,
-              fontWeight: FontWeight.w700,
-            ),
-            unselectedLabelStyle: const TextStyle(
-              fontSize: 13,
-              fontWeight: FontWeight.w500,
-            ),
+            labelStyle: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
             tabs: const [
-              Tab(
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(Icons.shield_outlined, size: 15),
-                    SizedBox(width: 6),
-                    Text("Officers"),
-                  ],
-                ),
-              ),
-              Tab(
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(Icons.local_shipping_outlined, size: 15),
-                    SizedBox(width: 6),
-                    Text("Truck Drivers"),
-                  ],
-                ),
-              ),
+              Tab(text: "Officers"),
+              Tab(text: "Truck Drivers"),
             ],
           ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 }
@@ -196,9 +172,6 @@ class _RoleList extends StatelessWidget {
   final String role;
   const _RoleList({required this.role});
 
-  bool get _isDriver => role == "Truck Driver";
-  Color get _color => _isDriver ? _driverColor : _officerColor;
-
   @override
   Widget build(BuildContext context) {
     return StreamBuilder<QuerySnapshot>(
@@ -206,11 +179,11 @@ class _RoleList extends StatelessWidget {
           .collection("users")
           .where("approved", isEqualTo: false)
           .where("role", isEqualTo: role)
-          .orderBy("name") // ← consistent alphabetical ordering
+          .orderBy("name")
           .snapshots(),
       builder: (context, snap) {
         if (!snap.hasData) {
-          return Center(child: CircularProgressIndicator(color: _color));
+          return const Center(child: CircularProgressIndicator(color: _accent));
         }
 
         final users = snap.data!.docs;
@@ -218,25 +191,18 @@ class _RoleList extends StatelessWidget {
 
         return LayoutBuilder(
           builder: (context, constraints) {
-            // Mobile → 1 card per row
-            int crossAxisCount = 1;
-
-            // Tablet / Web → 2 cards per row
-            if (constraints.maxWidth > 700) {
-              crossAxisCount = 2;
-            }
+            int crossAxisCount = constraints.maxWidth > 1200 ? 3 : (constraints.maxWidth > 800 ? 2 : 1);
 
             return GridView.builder(
-              padding: const EdgeInsets.fromLTRB(20, 18, 20, 40),
+              padding: const EdgeInsets.only(bottom: 40),
               gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
                 crossAxisCount: crossAxisCount,
-                crossAxisSpacing: 16,
-                mainAxisSpacing: 16,
-                childAspectRatio: 3.2, // controls card height
+                crossAxisSpacing: 20,
+                mainAxisSpacing: 20,
+                childAspectRatio: 1.8,
               ),
               itemCount: users.length,
-              itemBuilder: (_, i) =>
-                  _ApprovalCard(user: users[i], index: i, isDriver: _isDriver),
+              itemBuilder: (_, i) => _ApprovalCard(user: users[i], index: i),
             );
           },
         );
@@ -250,32 +216,23 @@ class _RoleList extends StatelessWidget {
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
           Container(
-            width: 68,
-            height: 68,
+            padding: const EdgeInsets.all(24),
             decoration: BoxDecoration(
-              color: _successLight,
+              color: _surface,
               shape: BoxShape.circle,
+              border: Border.all(color: _border),
             ),
-            child: const Icon(
-              Icons.check_circle_outline_rounded,
-              color: _success,
-              size: 34,
-            ),
+            child: const Icon(Icons.done_all_rounded, color: _accent, size: 48),
           ),
-          const SizedBox(height: 14),
-          Text(
-            _isDriver ? "No drivers pending" : "No officers pending",
-            style: const TextStyle(
-              fontSize: 17,
-              fontWeight: FontWeight.w700,
-              color: _textPrimary,
-              fontFamily: 'Georgia',
-            ),
-          ),
-          const SizedBox(height: 6),
+          const SizedBox(height: 24),
           const Text(
-            "All requests have been reviewed.",
-            style: TextStyle(fontSize: 13, color: _textSecondary),
+            "Clear Skies",
+            style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: _textPrimary),
+          ),
+          const SizedBox(height: 8),
+          const Text(
+            "No pending applications at the moment.",
+            style: TextStyle(fontSize: 14, color: _textSecondary),
           ),
         ],
       ),
@@ -287,37 +244,23 @@ class _RoleList extends StatelessWidget {
 class _ApprovalCard extends StatefulWidget {
   final QueryDocumentSnapshot user;
   final int index;
-  final bool isDriver;
 
-  const _ApprovalCard({
-    required this.user,
-    required this.index,
-    required this.isDriver,
-  });
+  const _ApprovalCard({required this.user, required this.index});
 
   @override
   State<_ApprovalCard> createState() => _ApprovalCardState();
 }
 
-class _ApprovalCardState extends State<_ApprovalCard>
-    with SingleTickerProviderStateMixin {
+class _ApprovalCardState extends State<_ApprovalCard> with SingleTickerProviderStateMixin {
   late AnimationController _ctrl;
   late Animation<double> _fade;
-  late Animation<Offset> _slide;
   bool _processing = false;
 
   @override
   void initState() {
     super.initState();
-    _ctrl = AnimationController(
-      vsync: this,
-      duration: Duration(milliseconds: 320 + widget.index * 55),
-    )..forward();
+    _ctrl = AnimationController(vsync: this, duration: const Duration(milliseconds: 400))..forward();
     _fade = CurvedAnimation(parent: _ctrl, curve: Curves.easeOut);
-    _slide = Tween<Offset>(
-      begin: const Offset(0, 0.1),
-      end: Offset.zero,
-    ).animate(CurvedAnimation(parent: _ctrl, curve: Curves.easeOutCubic));
   }
 
   @override
@@ -327,28 +270,13 @@ class _ApprovalCardState extends State<_ApprovalCard>
   }
 
   Map<String, dynamic> get _d => widget.user.data() as Map<String, dynamic>;
-  String get _name => _d["name"] ?? "No Name";
-  String get _email => _d["email"] ?? "";
-  Color get _roleColor => widget.isDriver ? _driverColor : _officerColor;
-  Color get _roleLight => widget.isDriver ? _driverLight : _officerLight;
-
-  String get _initials {
-    final parts = _name.trim().split(' ');
-    if (parts.length >= 2) {
-      return '${parts[0][0]}${parts[1][0]}'.toUpperCase();
-    }
-    return _name.isNotEmpty ? _name[0].toUpperCase() : '?';
-  }
+  String get _name => _d["name"] ?? "Unknown Identity";
+  String get _email => _d["email"] ?? "No email provided";
 
   Future<void> _approve() async {
-    if (!mounted) return;
     setState(() => _processing = true);
-    await FirebaseFirestore.instance
-        .collection("users")
-        .doc(widget.user.id)
-        .update({"approved": true});
-    if (!mounted) return;
-    setState(() => _processing = false);
+    await FirebaseFirestore.instance.collection("users").doc(widget.user.id).update({"approved": true});
+    if (mounted) setState(() => _processing = false);
   }
 
   Future<void> _reject() async {
@@ -356,191 +284,79 @@ class _ApprovalCardState extends State<_ApprovalCard>
       context: context,
       builder: (_) => _ConfirmDialog(name: _name),
     );
-    if (ok != true || !mounted) return;
+    if (ok != true) return;
     setState(() => _processing = true);
-    await FirebaseFirestore.instance
-        .collection("users")
-        .doc(widget.user.id)
-        .delete();
-    if (!mounted) return;
-    setState(() => _processing = false);
+    await FirebaseFirestore.instance.collection("users").doc(widget.user.id).delete();
+    if (mounted) setState(() => _processing = false);
   }
 
   @override
   Widget build(BuildContext context) {
     return FadeTransition(
       opacity: _fade,
-      child: SlideTransition(
-        position: _slide,
-        child: GestureDetector(
+      child: Container(
+        decoration: BoxDecoration(
+          color: _surface,
+          borderRadius: BorderRadius.circular(24),
+          border: Border.all(color: _border),
+          boxShadow: [
+            BoxShadow(color: Colors.black.withOpacity(0.2), blurRadius: 10, offset: const Offset(0, 4)),
+          ],
+        ),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(24),
           onTap: () => showModalBottomSheet(
             context: context,
             isScrollControlled: true,
             backgroundColor: Colors.transparent,
             builder: (_) => _ProfileSheet(user: widget.user),
           ),
-          child: Container(
-            margin: const EdgeInsets.only(bottom: 12),
-            decoration: BoxDecoration(
-              color: _surface,
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: _border),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withOpacity(0.04),
-                  blurRadius: 10,
-                  offset: const Offset(0, 3),
-                ),
-              ],
-            ),
+          child: Padding(
+            padding: const EdgeInsets.all(20),
             child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                // ── Info row ───────────────────────────────────────────
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(14, 14, 14, 12),
-                  child: Row(
+                Row(
+                  children: [
+                    CircleAvatar(
+                      radius: 20,
+                      backgroundColor: _accent.withOpacity(0.1),
+                      child: Text(_name.isNotEmpty ? _name[0].toUpperCase() : "?",
+                          style: const TextStyle(color: _accent, fontWeight: FontWeight.bold)),
+                    ),
+                    const SizedBox(width: 16),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(_name,
+                              style: const TextStyle(color: _textPrimary, fontWeight: FontWeight.bold, fontSize: 16),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis),
+                          Text(_email,
+                              style: const TextStyle(color: _textSecondary, fontSize: 12),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+                const Spacer(),
+                if (_processing)
+                  const Center(child: CircularProgressIndicator(color: _accent, strokeWidth: 2))
+                else
+                  Row(
                     children: [
-                      Container(
-                        width: 46,
-                        height: 46,
-                        decoration: BoxDecoration(
-                          color: _roleLight,
-                          borderRadius: BorderRadius.circular(12),
-                          border: Border.all(
-                            color: _roleColor.withOpacity(0.2),
-                          ),
-                        ),
-                        child: Center(
-                          child: Text(
-                            _initials,
-                            style: TextStyle(
-                              fontSize: 16,
-                              fontWeight: FontWeight.w800,
-                              color: _roleColor,
-                            ),
-                          ),
-                        ),
+                      Expanded(
+                        child: _actionBtn("Accept", _success, _approve),
                       ),
                       const SizedBox(width: 12),
                       Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              _name,
-                              style: const TextStyle(
-                                fontSize: 14,
-                                fontWeight: FontWeight.w700,
-                                color: _textPrimary,
-                              ),
-                            ),
-                            const SizedBox(height: 2),
-                            Text(
-                              _email,
-                              style: const TextStyle(
-                                fontSize: 12,
-                                color: _textSecondary,
-                              ),
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                            const SizedBox(height: 4),
-                            Row(
-                              children: [
-                                Icon(
-                                  Icons.touch_app_outlined,
-                                  size: 11,
-                                  color: _accent.withOpacity(0.5),
-                                ),
-                                const SizedBox(width: 3),
-                                Text(
-                                  "Tap to view full profile",
-                                  style: TextStyle(
-                                    fontSize: 11,
-                                    color: _accent.withOpacity(0.6),
-                                    fontWeight: FontWeight.w500,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ],
-                        ),
-                      ),
-                      const Icon(
-                        Icons.chevron_right_rounded,
-                        size: 17,
-                        color: _textSecondary,
+                        child: _actionBtn("Decline", _danger, _reject, isOutline: true),
                       ),
                     ],
                   ),
-                ),
-                Container(height: 1, color: _border),
-                // ── Buttons ────────────────────────────────────────────
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
-                  child: _processing
-                      ? const Center(
-                          child: SizedBox(
-                            width: 22,
-                            height: 22,
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2.5,
-                              color: _accent,
-                            ),
-                          ),
-                        )
-                      : Row(
-                          children: [
-                            Expanded(
-                              flex: 3,
-                              child: ElevatedButton.icon(
-                                onPressed: _approve,
-                                icon: const Icon(Icons.check_rounded, size: 15),
-                                label: const Text("Approve"),
-                                style: ElevatedButton.styleFrom(
-                                  backgroundColor: _success,
-                                  foregroundColor: Colors.white,
-                                  elevation: 0,
-                                  padding: const EdgeInsets.symmetric(
-                                    vertical: 10,
-                                  ),
-                                  shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(9),
-                                  ),
-                                  textStyle: const TextStyle(
-                                    fontSize: 13,
-                                    fontWeight: FontWeight.w700,
-                                  ),
-                                ),
-                              ),
-                            ),
-                            const SizedBox(width: 8),
-                            Expanded(
-                              flex: 2,
-                              child: OutlinedButton.icon(
-                                onPressed: _reject,
-                                icon: const Icon(Icons.close_rounded, size: 15),
-                                label: const Text("Reject"),
-                                style: OutlinedButton.styleFrom(
-                                  foregroundColor: _danger,
-                                  side: BorderSide(
-                                    color: _danger.withOpacity(0.4),
-                                  ),
-                                  padding: const EdgeInsets.symmetric(
-                                    vertical: 10,
-                                  ),
-                                  shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(9),
-                                  ),
-                                  textStyle: const TextStyle(
-                                    fontSize: 13,
-                                    fontWeight: FontWeight.w700,
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                ),
               ],
             ),
           ),
@@ -548,7 +364,24 @@ class _ApprovalCardState extends State<_ApprovalCard>
       ),
     );
   }
+
+  Widget _actionBtn(String label, Color color, VoidCallback t, {bool isOutline = false}) {
+    return ElevatedButton(
+      onPressed: t,
+      style: ElevatedButton.styleFrom(
+        backgroundColor: isOutline ? Colors.transparent : color,
+        foregroundColor: isOutline ? color : Colors.white,
+        elevation: 0,
+        shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12), side: isOutline ? BorderSide(color: color) : BorderSide.none),
+        padding: const EdgeInsets.symmetric(vertical: 12),
+      ),
+      child: Text(label, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
+    );
+  }
 }
+
+
 
 // ─── PROFILE SHEET ────────────────────────────────────────────────────────────
 class _ProfileSheet extends StatelessWidget {

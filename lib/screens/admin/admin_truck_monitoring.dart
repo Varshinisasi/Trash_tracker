@@ -5,6 +5,20 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+// ─── THEME COLORS ───────────────────────────────────────────────────────────
+const _bg = Color(0xFF0D1117);
+const _surface = Color(0xFF161B22);
+const _card = Color(0xFF21262D);
+const _accent = Color(0xFF39D353);
+const _textPrimary = Color(0xFFE6EDF3);
+const _textSecondary = Color(0xFF8B949E);
+const _border = Color(0xFF30363D);
+
+const _success = Color(0xFF39D353);
+const _info = Color(0xFF58A6FF);
+const _warning = Color(0xFFD29922);
+const _error = Color(0xFFF85149);
+
 class AdminTruckMonitoring extends StatefulWidget {
   const AdminTruckMonitoring({super.key});
 
@@ -14,20 +28,12 @@ class AdminTruckMonitoring extends StatefulWidget {
 
 class _AdminTruckMonitoringState extends State<AdminTruckMonitoring> {
   final MapController _mapController = MapController();
-
-  // ── Data
   List<_TruckMarker> _trucks = [];
   List<_BinMarker> _bins = [];
-
-  // ── Filter
   String? _selectedZone;
   List<String> _zones = [];
-
-  // ── Streams
   StreamSubscription? _truckSub;
   StreamSubscription? _binSub;
-
-  // ── Side panel
   String? _selectedTruckId;
 
   @override
@@ -44,36 +50,15 @@ class _AdminTruckMonitoringState extends State<AdminTruckMonitoring> {
     super.dispose();
   }
 
-  // ─────────────────────────────────────────────
-  //  DATA
-  // ─────────────────────────────────────────────
-
   Future<void> _loadZones() async {
-    final snap = await FirebaseFirestore.instance
-        .collection("trucks")
-        .where("shiftStarted", isEqualTo: true)
-        .get();
-    final zones =
-        snap.docs
-            .map((d) => (d.data()["zone"] ?? "").toString())
-            .where((z) => z.isNotEmpty)
-            .toSet()
-            .toList()
-          ..sort();
+    final snap = await FirebaseFirestore.instance.collection("trucks").where("shiftStarted", isEqualTo: true).get();
+    final zones = snap.docs.map((d) => (d.data()["zone"] ?? "").toString()).where((z) => z.isNotEmpty).toSet().toList()..sort();
     if (mounted) setState(() => _zones = zones);
   }
 
-  // In admin_truck_monitoring_page.dart, update the _subscribeData method:
-
   void _subscribeData() {
-    // ── Trucks - only show active shifts
-    Query truckQuery = FirebaseFirestore.instance
-        .collection("trucks")
-        .where("shiftStarted", isEqualTo: true);
-
-    if (_selectedZone != null && _selectedZone!.isNotEmpty) {
-      truckQuery = truckQuery.where("zone", isEqualTo: _selectedZone);
-    }
+    Query truckQuery = FirebaseFirestore.instance.collection("trucks").where("shiftStarted", isEqualTo: true);
+    if (_selectedZone != null && _selectedZone!.isNotEmpty) truckQuery = truckQuery.where("zone", isEqualTo: _selectedZone);
 
     _truckSub = truckQuery.snapshots().listen((snap) {
       final list = <_TruckMarker>[];
@@ -81,31 +66,22 @@ class _AdminTruckMonitoringState extends State<AdminTruckMonitoring> {
         final d = doc.data() as Map<String, dynamic>;
         final lat = (d["latitude"] as num?)?.toDouble();
         final lng = (d["longitude"] as num?)?.toDouble();
-        final currentRequestId = d["currentRequestId"] as String?;
-
         if (lat == null || lng == null) continue;
-
-        list.add(
-          _TruckMarker(
-            id: doc.id,
-            truckNumber: d["truckNumber"] ?? "",
-            driverName: d["driverName"] ?? "–",
-            zone: d["zone"] ?? "–",
-            ward: d["ward"] ?? "–",
-            position: LatLng(lat, lng),
-            isOnPickup: currentRequestId != null,
-            currentRequestId: currentRequestId,
-          ),
-        );
+        list.add(_TruckMarker(
+          id: doc.id,
+          truckNumber: d["truckNumber"] ?? "",
+          driverName: d["driverName"] ?? "Unit",
+          zone: d["zone"] ?? "Global",
+          ward: d["ward"] ?? "–",
+          position: LatLng(lat, lng),
+          isOnPickup: d["currentRequestId"] != null,
+        ));
       }
       if (mounted) setState(() => _trucks = list);
     });
 
-    // ── Bins - include pickup_requested status
     Query binQuery = FirebaseFirestore.instance.collection("bins");
-    if (_selectedZone != null && _selectedZone!.isNotEmpty) {
-      binQuery = binQuery.where("zone", isEqualTo: _selectedZone);
-    }
+    if (_selectedZone != null && _selectedZone!.isNotEmpty) binQuery = binQuery.where("zone", isEqualTo: _selectedZone);
 
     _binSub = binQuery.snapshots().listen((snap) {
       final list = <_BinMarker>[];
@@ -115,7 +91,6 @@ class _AdminTruckMonitoringState extends State<AdminTruckMonitoring> {
         final lng = (d["longitude"] as num?)?.toDouble();
         if (lat == null || lng == null) continue;
 
-        // Calculate max fill level from subBins
         final subBins = d["subBins"] as Map<String, dynamic>? ?? {};
         int maxFill = 0;
         subBins.forEach((key, value) {
@@ -124,24 +99,17 @@ class _AdminTruckMonitoringState extends State<AdminTruckMonitoring> {
         });
 
         String status = d["status"] ?? "active";
-        if (d["pickupRequested"] == true) {
-          status = "pickup_requested";
-        } else if (maxFill >= 90) {
-          status = "full";
-        }
+        if (d["pickupRequested"] == true) status = "pickup_requested";
 
-        list.add(
-          _BinMarker(
-            binId: d["binId"] ?? doc.id,
-            ward: d["ward"] ?? "–",
-            zone: d["zone"] ?? "–",
-            address: d["address"] ?? "",
-            status: status,
-            maxFill: maxFill,
-            position: LatLng(lat, lng),
-            pickupRequested: d["pickupRequested"] ?? false,
-          ),
-        );
+        list.add(_BinMarker(
+          binId: d["binId"] ?? doc.id,
+          ward: d["ward"] ?? "–",
+          zone: d["zone"] ?? "–",
+          address: d["address"] ?? "",
+          status: status,
+          maxFill: maxFill,
+          position: LatLng(lat, lng),
+        ));
       }
       if (mounted) setState(() => _bins = list);
     });
@@ -154,118 +122,92 @@ class _AdminTruckMonitoringState extends State<AdminTruckMonitoring> {
     _subscribeData();
   }
 
-  // ─────────────────────────────────────────────
-  //  BUILD
-  // ─────────────────────────────────────────────
-
   @override
   Widget build(BuildContext context) {
     return Column(
       children: [
         // ── Toolbar
         Container(
-          color: Colors.grey.shade100,
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
+          decoration: const BoxDecoration(color: _bg, border: Border(bottom: BorderSide(color: _border))),
           child: Row(
             children: [
-              const Text(
-                "Live Map",
-                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
-              ),
-              const SizedBox(width: 16),
-
-              // Zone filter
-              DropdownButton<String?>(
-                value: _selectedZone,
-                hint: const Text("All Zones"),
-                underline: const SizedBox(),
-                isDense: true,
-                items: [
-                  const DropdownMenuItem(value: null, child: Text("All Zones")),
-                  ..._zones.map(
-                    (z) => DropdownMenuItem(value: z, child: Text(z)),
+              const Icon(Icons.sensors_rounded, color: _success, size: 20),
+              const SizedBox(width: 12),
+              const Text("Tactical Overview", style: TextStyle(color: _textPrimary, fontWeight: FontWeight.bold, fontSize: 16)),
+              const SizedBox(width: 24),
+              Container(
+                height: 32,
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                decoration: BoxDecoration(color: _surface, borderRadius: BorderRadius.circular(8), border: Border.all(color: _border)),
+                child: DropdownButtonHideUnderline(
+                  child: DropdownButton<String?>(
+                    value: _selectedZone,
+                    dropdownColor: _surface,
+                    style: const TextStyle(color: _textPrimary, fontSize: 12),
+                    items: [
+                      const DropdownMenuItem(value: null, child: Text("All Sectors")),
+                      ..._zones.map((z) => DropdownMenuItem(value: z, child: Text(z))),
+                    ],
+                    onChanged: _applyZoneFilter,
                   ),
-                ],
-                onChanged: _applyZoneFilter,
+                ),
               ),
-
               const Spacer(),
-
-              // Legend
-              _legendDot(Colors.blue, "Idle truck"),
-              const SizedBox(width: 12),
-              _legendDot(Colors.green, "On pickup"),
-              const SizedBox(width: 12),
-              _legendDot(Colors.red, "Bin full"),
-              const SizedBox(width: 12),
-              _legendDot(Colors.teal, "Bin OK"),
+              _LegendItem(_info, "Idle"),
+              const SizedBox(width: 16),
+              _LegendItem(_success, "Active"),
+              const SizedBox(width: 16),
+              _LegendItem(_error, "Critical"),
             ],
           ),
         ),
 
-        // ── Map + side panel
+        // ── Map + Panel
         Expanded(
-          child: Row(
+          child: Stack(
             children: [
-              // ── MAP
-              Expanded(
-                child: FlutterMap(
-                  mapController: _mapController,
-                  options: MapOptions(
-                    initialCenter: const LatLng(11.0168, 76.9558), // Coimbatore
-                    initialZoom: 13,
+              FlutterMap(
+                mapController: _mapController,
+                options: const MapOptions(initialCenter: LatLng(11.0168, 76.9558), initialZoom: 13),
+                children: [
+                   TileLayer(
+                      urlTemplate: "https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png",
+                      subdomains: const ['a', 'b', 'c', 'd'],
+                    ),
+                  MarkerLayer(
+                    markers: _bins.map((bin) => Marker(
+                      point: bin.position,
+                      width: 50,
+                      height: 50,
+                      child: GestureDetector(
+                        onTap: () => _showBinInfo(bin),
+                        child: _BinMarkerWidget(fill: bin.maxFill, requested: bin.status == "pickup_requested"),
+                      ),
+                    )).toList(),
                   ),
-                  children: [
-                    // OSM tile layer — free, no API key
-                    TileLayer(
-                      urlTemplate:
-                          "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
-                      userAgentPackageName: "com.example.wastemanagement",
-                    ),
-
-                    // ── Bin markers
-                    MarkerLayer(
-                      markers: _bins.map((bin) {
-                        final isFull = bin.maxFill >= 90;
-                        return Marker(
-                          point: bin.position,
-                          width: 40,
-                          height: 40,
-                          child: GestureDetector(
-                            onTap: () => _showBinInfo(bin),
-                            child: _buildBinIcon(bin.maxFill, bin.status),
-                          ),
-                        );
-                      }).toList(),
-                    ),
-
-                    // ── Truck markers
-                    MarkerLayer(
-                      markers: _trucks.map((truck) {
-                        return Marker(
-                          point: truck.position,
-                          width: 50,
-                          height: 50,
-                          child: GestureDetector(
-                            onTap: () =>
-                                setState(() => _selectedTruckId = truck.id),
-                            child: _buildTruckIcon(truck.isOnPickup),
-                          ),
-                        );
-                      }).toList(),
-                    ),
-                  ],
-                ),
+                  MarkerLayer(
+                    markers: _trucks.map((truck) => Marker(
+                      point: truck.position,
+                      width: 60,
+                      height: 60,
+                      child: GestureDetector(
+                        onTap: () => setState(() => _selectedTruckId = truck.id),
+                        child: _TruckMarkerWidget(isActive: truck.isOnPickup),
+                      ),
+                    )).toList(),
+                  ),
+                ],
               ),
-
-              // ── SIDE PANEL
               if (_selectedTruckId != null)
-                _TruckDetailPanel(
-                  truck: _trucks.firstWhere(
-                    (t) => t.id == _selectedTruckId,
-                    orElse: () => _trucks.first,
+                Positioned(
+                  right: 20,
+                  top: 20,
+                  bottom: 20,
+                  child: _TruckDetailPanel(
+                    truck: _trucks.firstWhere((t) => t.id == _selectedTruckId, orElse: () => _trucks.first),
+                    onClose: () => setState(() => _selectedTruckId = null),
                   ),
-                  onClose: () => setState(() => _selectedTruckId = null),
                 ),
             ],
           ),
@@ -277,124 +219,103 @@ class _AdminTruckMonitoringState extends State<AdminTruckMonitoring> {
     );
   }
 
-  // ─────────────────────────────────────────────
-  //  MARKER WIDGETS
-  // ─────────────────────────────────────────────
-
-  Widget _buildTruckIcon(bool isOnPickup) {
-    return Container(
-      decoration: BoxDecoration(
-        color: isOnPickup ? Colors.green : Colors.blue,
-        shape: BoxShape.circle,
-        border: Border.all(color: Colors.white, width: 2.5),
-        boxShadow: [
-          BoxShadow(
-            color: (isOnPickup ? Colors.green : Colors.blue).withOpacity(0.4),
-            blurRadius: 8,
-          ),
-        ],
-      ),
-      child: Icon(
-        Icons.local_shipping,
-        color: Colors.white,
-        size: isOnPickup ? 22 : 20,
-      ),
-    );
-  }
-
-  Widget _buildBinIcon(int fillPct, String status) {
-    Color color;
-    IconData icon;
-    if (fillPct >= 90 || status == "pickup_requested") {
-      color = Colors.red;
-      icon = Icons.delete;
-    } else if (fillPct >= 70) {
-      color = Colors.orange;
-      icon = Icons.delete_outline;
-    } else {
-      color = Colors.teal;
-      icon = Icons.delete_outline;
-    }
-
-    return Container(
-      decoration: BoxDecoration(
-        color: color,
-        borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: Colors.white, width: 2),
-        boxShadow: [BoxShadow(color: color.withOpacity(0.4), blurRadius: 6)],
-      ),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Icon(icon, color: Colors.white, size: 16),
-          Text(
-            "$fillPct%",
-            style: const TextStyle(
-              color: Colors.white,
-              fontSize: 8,
-              fontWeight: FontWeight.bold,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
   void _showBinInfo(_BinMarker bin) {
     showDialog(
       context: context,
       builder: (_) => AlertDialog(
-        title: Text("🗑️ Bin: ${bin.binId}"),
+        backgroundColor: _surface,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24), side: const BorderSide(color: _border)),
+        title: Row(
+          children: [
+            const Icon(Icons.delete_sweep_rounded, color: _success),
+            const SizedBox(width: 12),
+            Text("Terminal: ${bin.binId}", style: const TextStyle(color: _textPrimary, fontSize: 18, fontWeight: FontWeight.bold)),
+          ],
+        ),
         content: Column(
           mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            _infoRow("Address", bin.address),
-            _infoRow("Ward", bin.ward),
-            _infoRow("Zone", bin.zone),
-            _infoRow("Status", bin.status),
-            _infoRow("Max Fill", "${bin.maxFill}%"),
+            _DialogRow("Location", bin.address),
+            _DialogRow("Sector", bin.zone),
+            _DialogRow("Load Status", "${bin.maxFill}%"),
+            _DialogRow("Operational State", bin.status.toUpperCase()),
           ],
         ),
         actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text("Close"),
-          ),
+          TextButton(onPressed: () => Navigator.pop(context), child: const Text("CLOSE", style: TextStyle(color: _success, fontWeight: FontWeight.bold))),
         ],
       ),
     );
   }
+}
 
-  Widget _infoRow(String label, String value) => Padding(
-    padding: const EdgeInsets.symmetric(vertical: 3),
-    child: Row(
-      children: [
-        Text("$label: ", style: const TextStyle(fontWeight: FontWeight.bold)),
-        Expanded(child: Text(value)),
-      ],
-    ),
-  );
-
-  Widget _legendDot(Color color, String label) {
+class _LegendItem extends StatelessWidget {
+  final Color color;
+  final String label;
+  const _LegendItem(this.color, this.label);
+  @override
+  Widget build(BuildContext context) {
     return Row(
-      mainAxisSize: MainAxisSize.min,
       children: [
-        Container(
-          width: 10,
-          height: 10,
-          decoration: BoxDecoration(color: color, shape: BoxShape.circle),
-        ),
-        const SizedBox(width: 4),
-        Text(label, style: const TextStyle(fontSize: 12)),
+        Container(width: 8, height: 8, decoration: BoxDecoration(color: color, shape: BoxShape.circle, boxShadow: [BoxShadow(color: color.withOpacity(0.5), blurRadius: 4)])),
+        const SizedBox(width: 6),
+        Text(label, style: const TextStyle(color: _textSecondary, fontSize: 11, fontWeight: FontWeight.w500)),
       ],
     );
   }
 }
 
-// ─────────────────────────────────────────────────────────────────
-//  TRUCK DETAIL SIDE PANEL
-// ─────────────────────────────────────────────────────────────────
+class _TruckMarkerWidget extends StatelessWidget {
+  final bool isActive;
+  const _TruckMarkerWidget({required this.isActive});
+  @override
+  Widget build(BuildContext context) {
+    final color = isActive ? _success : _info;
+    return Container(
+      decoration: BoxDecoration(color: color.withOpacity(0.2), shape: BoxShape.circle, border: Border.all(color: color, width: 2)),
+      child: Center(child: Icon(Icons.local_shipping_rounded, color: color, size: 20)),
+    );
+  }
+}
+
+class _BinMarkerWidget extends StatelessWidget {
+  final int fill;
+  final bool requested;
+  const _BinMarkerWidget({required this.fill, required this.requested});
+  @override
+  Widget build(BuildContext context) {
+    final color = requested || fill >= 90 ? _error : (fill >= 70 ? _warning : _success);
+    return Column(
+      children: [
+        Container(
+          padding: const EdgeInsets.all(4),
+          decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(6), boxShadow: [BoxShadow(color: color.withOpacity(0.4), blurRadius: 6)]),
+          child: Text("$fill%", style: const TextStyle(color: Colors.white, fontSize: 9, fontWeight: FontWeight.bold)),
+        ),
+        Icon(Icons.location_on_rounded, color: color, size: 24),
+      ],
+    );
+  }
+}
+
+class _DialogRow extends StatelessWidget {
+  final String label, value;
+  const _DialogRow(this.label, this.value);
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 8),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Text(label, style: const TextStyle(color: _textSecondary, fontSize: 13)),
+          Text(value, style: const TextStyle(color: _textPrimary, fontSize: 13, fontWeight: FontWeight.bold)),
+        ],
+      ),
+    );
+  }
+}
+
 class _TruckDetailPanel extends StatelessWidget {
   final _TruckMarker truck;
   final VoidCallback onClose;
@@ -402,118 +323,48 @@ class _TruckDetailPanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final statusColor = truck.isOnPickup ? _success : _info;
     return Container(
-      width: 240,
-      color: Colors.grey.shade50,
+      width: 300,
+      decoration: BoxDecoration(color: _surface, borderRadius: BorderRadius.circular(24), border: Border.all(color: _border), boxShadow: [BoxShadow(color: Colors.black45, blurRadius: 40)]),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // header
           Container(
-            color: truck.isOnPickup ? Colors.green : Colors.blue,
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+            padding: const EdgeInsets.all(20),
+            decoration: BoxDecoration(color: statusColor.withOpacity(0.1), borderRadius: const BorderRadius.vertical(top: Radius.circular(24))),
             child: Row(
               children: [
-                const Icon(Icons.local_shipping, color: Colors.white),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    truck.truckNumber,
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                ),
-                IconButton(
-                  icon: const Icon(Icons.close, color: Colors.white, size: 18),
-                  onPressed: onClose,
-                  padding: EdgeInsets.zero,
-                  constraints: const BoxConstraints(),
-                ),
+                Icon(Icons.local_shipping_rounded, color: statusColor),
+                const SizedBox(width: 12),
+                Text(truck.truckNumber, style: const TextStyle(color: _textPrimary, fontWeight: FontWeight.bold)),
+                const Spacer(),
+                IconButton(icon: const Icon(Icons.close_rounded, color: _textSecondary), onPressed: onClose),
               ],
             ),
           ),
-
           Padding(
-            padding: const EdgeInsets.all(14),
+            padding: const EdgeInsets.all(24),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                _row(Icons.person, "Driver", truck.driverName),
-                _row(Icons.grid_view, "Zone", truck.zone),
-                _row(Icons.location_city, "Ward", truck.ward),
-                const SizedBox(height: 10),
+                _DetailItem("Operator", truck.driverName, Icons.person_rounded),
+                _DetailItem("Sector", truck.zone, Icons.grid_view_rounded),
+                _DetailItem("Precision", "Optimal", Icons.bolt_rounded),
+                const SizedBox(height: 24),
                 Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 6,
-                  ),
-                  decoration: BoxDecoration(
-                    color: truck.isOnPickup
-                        ? Colors.green.withOpacity(0.1)
-                        : Colors.blue.withOpacity(0.1),
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(color: _bg, borderRadius: BorderRadius.circular(16), border: Border.all(color: _border)),
+                  child: Column(
                     children: [
-                      Icon(
-                        truck.isOnPickup
-                            ? Icons.check_circle
-                            : Icons.directions_car,
-                        color: truck.isOnPickup ? Colors.green : Colors.blue,
-                        size: 16,
-                      ),
-                      const SizedBox(width: 6),
-                      Text(
-                        truck.isOnPickup
-                            ? "On Active Pickup"
-                            : "Idle / Patrolling",
-                        style: TextStyle(
-                          color: truck.isOnPickup ? Colors.green : Colors.blue,
-                          fontWeight: FontWeight.w600,
-                          fontSize: 12,
-                        ),
-                      ),
+                      Text(truck.isOnPickup ? "ACTIVE MISSION" : "STANDBY", style: TextStyle(color: statusColor, fontWeight: FontWeight.w900, fontSize: 10, letterSpacing: 1.5)),
+                      const SizedBox(height: 8),
+                      Text(truck.isOnPickup ? "Unit is currently en route to a collection point" : "Unit is awaiting new coordinates", textAlign: TextAlign.center, style: const TextStyle(color: _textSecondary, fontSize: 12)),
                     ],
                   ),
                 ),
-
-                // If on pickup show request details
-                if (truck.isOnPickup) ...[
-                  const SizedBox(height: 14),
-                  const Text(
-                    "Active Request",
-                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
-                  ),
-                  const SizedBox(height: 6),
-                  _ActiveRequestInfo(truckId: truck.id),
-                ],
               ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _row(IconData icon, String label, String value) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 4),
-      child: Row(
-        children: [
-          Icon(icon, size: 15, color: Colors.grey),
-          const SizedBox(width: 6),
-          Text(
-            "$label: ",
-            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
-          ),
-          Expanded(
-            child: Text(
-              value,
-              style: const TextStyle(fontSize: 12),
-              overflow: TextOverflow.ellipsis,
             ),
           ),
         ],
@@ -522,96 +373,31 @@ class _TruckDetailPanel extends StatelessWidget {
   }
 }
 
-class _ActiveRequestInfo extends StatelessWidget {
-  final String truckId;
-  const _ActiveRequestInfo({required this.truckId});
-
+class _DetailItem extends StatelessWidget {
+  final String label, value;
+  final IconData icon;
+  const _DetailItem(this.label, this.value, this.icon);
   @override
   Widget build(BuildContext context) {
-    return StreamBuilder<DocumentSnapshot>(
-      stream: FirebaseFirestore.instance
-          .collection("trucks")
-          .doc(truckId)
-          .snapshots(),
-      builder: (context, truckSnap) {
-        if (!truckSnap.hasData) return const SizedBox();
-        final requestId = truckSnap.data!["currentRequestId"];
-        if (requestId == null) return const SizedBox();
-
-        return FutureBuilder<DocumentSnapshot>(
-          future: FirebaseFirestore.instance
-              .collection("pickup_requests")
-              .doc(requestId)
-              .get(),
-          builder: (context, reqSnap) {
-            if (!reqSnap.hasData || !reqSnap.data!.exists)
-              return const SizedBox();
-            final d = reqSnap.data!.data() as Map<String, dynamic>;
-
-            // Calculate ETA or show distance if available
-            final destinationLat = d["latitude"] as double?;
-            final destinationLng = d["longitude"] as double?;
-
-            return Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                _kv("Bin", d["binId"] ?? ""),
-                _kv("Ward", d["ward"] ?? ""),
-                _kv("Category", d["category"] ?? ""),
-                if (d["fillLevel"] != null)
-                  _kv("Fill Level", "${d["fillLevel"]}%"),
-                const SizedBox(height: 8),
-                // Optional: Show navigation button
-                if (destinationLat != null && destinationLng != null)
-                  ElevatedButton.icon(
-                    onPressed: () {
-                      // Open navigation
-                      _navigateToBin(destinationLat, destinationLng);
-                    },
-                    icon: const Icon(Icons.navigation, size: 14),
-                    label: const Text("Navigate to Bin"),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: Colors.green,
-                      foregroundColor: Colors.white,
-                      minimumSize: const Size(double.infinity, 30),
-                    ),
-                  ),
-              ],
-            );
-          },
-        );
-      },
-    );
-  }
-
-  Future<void> _navigateToBin(double lat, double lng) async {
-    final url =
-        "https://www.google.com/maps/dir/?api=1&destination=$lat,$lng&travelmode=driving";
-    if (await canLaunchUrl(Uri.parse(url))) {
-      await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
-    }
-  }
-
-  Widget _kv(String k, String v) => Padding(
-    padding: const EdgeInsets.symmetric(vertical: 2),
-    child: RichText(
-      text: TextSpan(
-        style: const TextStyle(fontSize: 12, color: Colors.black87),
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 16),
+      child: Row(
         children: [
-          TextSpan(
-            text: "$k: ",
-            style: const TextStyle(fontWeight: FontWeight.bold),
+          Icon(icon, color: _textSecondary, size: 18),
+          const SizedBox(width: 12),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(label, style: const TextStyle(color: _textSecondary, fontSize: 11)),
+              Text(value, style: const TextStyle(color: _textPrimary, fontSize: 13, fontWeight: FontWeight.bold)),
+            ],
           ),
-          TextSpan(text: v),
         ],
       ),
-    ),
-  );
+    );
+  }
 }
 
-// ─────────────────────────────────────────────────────────────────
-//  BOTTOM STATUS BAR
-// ─────────────────────────────────────────────────────────────────
 class _BottomStatusBar extends StatelessWidget {
   final List<_TruckMarker> trucks;
   final List<_BinMarker> bins;
@@ -619,86 +405,54 @@ class _BottomStatusBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final activeTrucks = trucks.where((t) => t.isOnPickup).length;
-    final idleTrucks = trucks.length - activeTrucks;
-    final fullBins = bins.where((b) => b.maxFill >= 90).length;
-    final okBins = bins.length - fullBins;
+    final active = trucks.where((t) => t.isOnPickup).length;
+    final critical = bins.where((b) => b.maxFill >= 90).length;
 
     return Container(
-      color: Colors.grey.shade100,
-      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+      decoration: const BoxDecoration(color: _bg, border: Border(top: BorderSide(color: _border))),
       child: Row(
         children: [
-          _stat(Icons.local_shipping, "${trucks.length} Trucks", Colors.blue),
-          const SizedBox(width: 20),
-          _stat(Icons.check_circle, "$activeTrucks On Pickup", Colors.green),
-          const SizedBox(width: 20),
-          _stat(Icons.directions_car, "$idleTrucks Idle", Colors.grey),
-          const VerticalDivider(width: 30),
-          _stat(Icons.delete, "${bins.length} Bins", Colors.teal),
-          const SizedBox(width: 20),
-          _stat(Icons.warning, "$fullBins Full", Colors.red),
-          const SizedBox(width: 20),
-          _stat(Icons.check, "$okBins OK", Colors.teal),
+          _StatusStat(Icons.local_shipping_rounded, "${trucks.length} UNITS", _info),
+          const SizedBox(width: 24),
+          _StatusStat(Icons.bolt_rounded, "$active DEPLOYED", _success),
+          const Spacer(),
+          _StatusStat(Icons.delete_sweep_rounded, "${bins.length} NODES", _textSecondary),
+          const SizedBox(width: 24),
+          _StatusStat(Icons.warning_rounded, "$critical ALERT", _error),
         ],
       ),
     );
   }
+}
 
-  Widget _stat(IconData icon, String label, Color color) {
+class _StatusStat extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final Color color;
+  const _StatusStat(this.icon, this.label, this.color);
+  @override
+  Widget build(BuildContext context) {
     return Row(
-      mainAxisSize: MainAxisSize.min,
       children: [
-        Icon(icon, size: 14, color: color),
-        const SizedBox(width: 4),
-        Text(
-          label,
-          style: TextStyle(
-            fontSize: 12,
-            color: color,
-            fontWeight: FontWeight.w600,
-          ),
-        ),
+        Icon(icon, color: color, size: 14),
+        const SizedBox(width: 8),
+        Text(label, style: TextStyle(color: color, fontSize: 11, fontWeight: FontWeight.w900, letterSpacing: 0.5)),
       ],
     );
   }
 }
 
-// ─────────────────────────────────────────────────────────────────
-//  DATA MODELS
-// ─────────────────────────────────────────────────────────────────
 class _TruckMarker {
   final String id, truckNumber, driverName, zone, ward;
   final LatLng position;
   final bool isOnPickup;
-  final String? currentRequestId; // Add this field
-
-  _TruckMarker({
-    required this.id,
-    required this.truckNumber,
-    required this.driverName,
-    required this.zone,
-    required this.ward,
-    required this.position,
-    required this.isOnPickup,
-    this.currentRequestId, // Make it optional with default null
-  });
+  _TruckMarker({required this.id, required this.truckNumber, required this.driverName, required this.zone, required this.ward, required this.position, required this.isOnPickup});
 }
 
 class _BinMarker {
   final String binId, ward, zone, address, status;
   final int maxFill;
   final LatLng position;
-  final bool pickupRequested; // Add this field
-
-  _BinMarker({
-    required this.binId,
-    required this.ward,
-    required this.zone,
-    required this.address,
-    required this.status,
-    required this.maxFill,
-    required this.position,
-    this.pickupRequested = false, // Default to false
-  });
+  _BinMarker({required this.binId, required this.ward, required this.zone, required this.address, required this.status, required this.maxFill, required this.position});
 }

@@ -132,13 +132,22 @@ class BinMonitorService {
     String requestId,
     String binId,
   ) async {
-    final officers = await FirebaseFirestore.instance
+    // Try to find officer by zone first, if none, try by ward/area
+    final officersByZone = await FirebaseFirestore.instance
         .collection("users")
         .where("role", isEqualTo: "officer")
         .where("zone", isEqualTo: zone)
         .get();
 
-    for (final officer in officers.docs) {
+    final officersByWard = await FirebaseFirestore.instance
+        .collection("users")
+        .where("role", isEqualTo: "officer")
+        .where("area", isEqualTo: ward)
+        .get();
+
+    final officerDocs = {...officersByZone.docs, ...officersByWard.docs};
+
+    for (final officer in officerDocs) {
       await FirebaseFirestore.instance.collection("officer_notifications").add({
         "officerId": officer.id,
         "title": "🚮 Bin Full Alert",

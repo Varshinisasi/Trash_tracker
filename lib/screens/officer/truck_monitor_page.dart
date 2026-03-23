@@ -5,6 +5,15 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 import 'dart:async'; // Add this for StreamSubscription
 
+// ─── THEME COLORS ───────────────────────────────────────────────────────────
+const _bg = Color(0xFF0D1117);
+const _surface = Color(0xFF161B22);
+const _card = Color(0xFF21262D);
+const _accent = Color(0xFF39D353);
+const _textPrimary = Color(0xFFE6EDF3);
+const _textSecondary = Color(0xFF8B949E);
+const _border = Color(0xFF30363D);
+
 class TruckMonitorPage extends StatefulWidget {
   const TruckMonitorPage({super.key});
 
@@ -52,10 +61,17 @@ class OfficerNotificationsPage extends StatelessWidget {
     final uid = FirebaseAuth.instance.currentUser!.uid;
 
     return Scaffold(
+      backgroundColor: _bg,
       appBar: AppBar(
         title: const Text("Notifications"),
-        backgroundColor: Colors.green,
-        foregroundColor: Colors.white,
+        backgroundColor: _surface,
+        foregroundColor: _textPrimary,
+        elevation: 0,
+        centerTitle: true,
+        bottom: PreferredSize(
+          preferredSize: const Size.fromHeight(1),
+          child: Container(color: _border, height: 1),
+        ),
         actions: [
           IconButton(
             icon: const Icon(Icons.done_all),
@@ -96,15 +112,15 @@ class OfficerNotificationsPage extends StatelessWidget {
 
           final docs = snapshot.data!.docs;
           if (docs.isEmpty) {
-            return const Center(
+            return Center(
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(Icons.notifications_none, size: 64, color: Colors.grey),
-                  SizedBox(height: 12),
-                  Text(
+                  Icon(Icons.notifications_none_rounded, size: 64, color: _border),
+                  const SizedBox(height: 16),
+                  const Text(
                     "No notifications yet",
-                    style: TextStyle(color: Colors.grey),
+                    style: TextStyle(color: _textSecondary, fontSize: 16),
                   ),
                 ],
               ),
@@ -119,14 +135,15 @@ class OfficerNotificationsPage extends StatelessWidget {
               final data = doc.data() as Map<String, dynamic>;
               final isUnread = !(data["read"] ?? false);
 
-              return Card(
-                color: isUnread ? Colors.green[50] : Colors.white,
-                margin: const EdgeInsets.only(bottom: 10),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(14),
-                  side: isUnread
-                      ? const BorderSide(color: Colors.green, width: 1.5)
-                      : BorderSide.none,
+              return Container(
+                margin: const EdgeInsets.only(bottom: 12),
+                decoration: BoxDecoration(
+                  color: _surface,
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(
+                    color: isUnread ? _accent.withOpacity(0.3) : _border,
+                    width: isUnread ? 1.5 : 1,
+                  ),
                 ),
                 child: InkWell(
                   borderRadius: BorderRadius.circular(14),
@@ -170,7 +187,7 @@ class OfficerNotificationsPage extends StatelessWidget {
                                 width: 8,
                                 height: 8,
                                 decoration: const BoxDecoration(
-                                  color: Colors.green,
+                                  color: _accent,
                                   shape: BoxShape.circle,
                                 ),
                               ),
@@ -440,20 +457,28 @@ class _TruckMonitorPageState extends State<TruckMonitorPage> {
       mainAxisSize: MainAxisSize.min,
       children: [
         Container(
-          width: 20,
-          height: 20,
+          width: 18,
+          height: 18,
           decoration: BoxDecoration(
-            color: color, // This expects Color, not String
+            color: color.withOpacity(0.2),
             shape: BoxShape.circle,
+            border: Border.all(color: color, width: 1),
           ),
           child: Icon(
-            icon, // This expects IconData, not MaterialColor
-            color: Colors.white,
-            size: 12,
+            icon,
+            color: color,
+            size: 10,
           ),
         ),
-        const SizedBox(width: 4),
-        Text(label, style: const TextStyle(fontSize: 11)),
+        const SizedBox(width: 8),
+        Text(
+          label,
+          style: TextStyle(
+            fontSize: 11,
+            color: _textSecondary,
+            fontWeight: FontWeight.w500,
+          ),
+        ),
       ],
     );
   }
@@ -479,78 +504,41 @@ class _TruckMonitorPageState extends State<TruckMonitorPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Text("Truck Monitor"),
-        backgroundColor: Colors.green,
-        foregroundColor: Colors.white,
-        actions: [
-          Stack(
-            children: [
-              IconButton(
-                icon: const Icon(Icons.notifications),
-                onPressed: () {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (_) => const OfficerNotificationsPage(),
-                    ),
-                  );
-                },
-              ),
-              if (_unreadCount > 0)
-                Positioned(
-                  right: 8,
-                  top: 8,
-                  child: Container(
-                    padding: const EdgeInsets.all(2),
-                    decoration: BoxDecoration(
-                      color: Colors.red,
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    constraints: const BoxConstraints(
-                      minWidth: 16,
-                      minHeight: 16,
-                    ),
-                    child: Text(
-                      _unreadCount > 9 ? '9+' : '$_unreadCount',
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 10,
-                        fontWeight: FontWeight.bold,
-                      ),
-                      textAlign: TextAlign.center,
-                    ),
-                  ),
-                ),
-            ],
-          ),
-        ],
-      ),
+      backgroundColor: Colors.transparent,
       body: Column(
         children: [
           // Zone info bar
           if (_officerZone != null)
             Container(
-              color: Colors.green.shade50,
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+              color: _surface,
+              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
               child: Row(
                 children: [
-                  const Icon(Icons.grid_view, size: 14, color: Colors.green),
-                  const SizedBox(width: 6),
+                  const Icon(Icons.grid_view_rounded, size: 16, color: _accent),
+                  const SizedBox(width: 10),
                   Text(
-                    "Showing zone: $_officerZone",
-                    style: TextStyle(
+                    "Showing zone: ${_officerZone!.toUpperCase()}",
+                    style: const TextStyle(
                       fontSize: 12,
-                      color: Colors.green.shade800,
-                      fontWeight: FontWeight.w500,
+                      color: _textPrimary,
+                      fontWeight: FontWeight.bold,
+                      letterSpacing: 0.5,
                     ),
                   ),
                   const Spacer(),
-                  Text(
-                    "${_trucks.length} trucks · ${_bins.length} bins",
-                    style: TextStyle(
-                      fontSize: 12,
-                      color: Colors.green.shade800,
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                    decoration: BoxDecoration(
+                      color: _accent.withOpacity(0.1),
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: Text(
+                      "${_trucks.length} trucks · ${_bins.length} bins",
+                      style: const TextStyle(
+                        fontSize: 10,
+                        color: _accent,
+                        fontWeight: FontWeight.w800,
+                      ),
                     ),
                   ),
                 ],
@@ -558,19 +546,24 @@ class _TruckMonitorPageState extends State<TruckMonitorPage> {
             ),
 
           // Legend
-          // ── Legend
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-            child: Row(
-              children: [
-                _legendItem(Icons.local_shipping, Colors.green, "On pickup"),
-                const SizedBox(width: 16),
-                _legendItem(Icons.local_shipping, Colors.blue, "Idle"),
-                const SizedBox(width: 16),
-                _legendItem(Icons.delete_outline, Colors.red, "Bin full"),
-                const SizedBox(width: 16),
-                _legendItem(Icons.delete_outline, Colors.teal, "Bin OK"),
-              ],
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+            decoration: const BoxDecoration(
+              border: Border(bottom: BorderSide(color: _border)),
+            ),
+            child: SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                children: [
+                  _legendItem(Icons.local_shipping_rounded, _accent, "On pickup"),
+                  const SizedBox(width: 20),
+                  _legendItem(Icons.local_shipping_rounded, Colors.blue, "Idle"),
+                  const SizedBox(width: 20),
+                  _legendItem(Icons.delete_outline_rounded, const Color(0xFFFF6B6B), "Bin full"),
+                  const SizedBox(width: 20),
+                  _legendItem(Icons.delete_outline_rounded, Colors.teal, "Bin OK"),
+                ],
+              ),
             ),
           ),
 
@@ -745,9 +738,11 @@ class _TruckMonitorPageState extends State<TruckMonitorPage> {
                             Tab(text: "TRUCKS"),
                             Tab(text: "BINS"),
                           ],
-                          labelColor: Colors.green,
-                          unselectedLabelColor: Colors.grey,
-                          indicatorColor: Colors.green,
+                          labelColor: _accent,
+                          unselectedLabelColor: _textSecondary,
+                          indicatorColor: _accent,
+                          indicatorWeight: 3,
+                          indicatorSize: TabBarIndicatorSize.tab,
                         ),
                         Expanded(
                           child: TabBarView(
@@ -757,9 +752,20 @@ class _TruckMonitorPageState extends State<TruckMonitorPage> {
                                 scrollDirection: Axis.horizontal,
                                 child: SingleChildScrollView(
                                   child: DataTable(
-                                    headingRowColor: WidgetStateProperty.all(
-                                      Colors.grey.shade100,
+                                    headingRowColor: WidgetStateProperty.all(_surface),
+                                    dataRowColor: WidgetStateProperty.all(_bg),
+                                    headingTextStyle: const TextStyle(
+                                      color: _textSecondary,
+                                      fontWeight: FontWeight.bold,
+                                      fontSize: 12,
                                     ),
+                                    dataTextStyle: const TextStyle(
+                                      color: _textPrimary,
+                                      fontSize: 13,
+                                    ),
+                                    dividerThickness: 1,
+                                    horizontalMargin: 20,
+                                    columnSpacing: 24,
                                     columns: const [
                                       DataColumn(label: Text("Truck")),
                                       DataColumn(label: Text("Driver")),
@@ -778,9 +784,9 @@ class _TruckMonitorPageState extends State<TruckMonitorPage> {
                                           states,
                                         ) {
                                           if (isSelected)
-                                            return Colors.orange.shade50;
+                                            return _accent.withOpacity(0.1);
                                           if (isOnPickup)
-                                            return Colors.green.shade50;
+                                            return Colors.blue.withOpacity(0.05);
                                           return null;
                                         }),
                                         onSelectChanged: (_) {
@@ -807,12 +813,8 @@ class _TruckMonitorPageState extends State<TruckMonitorPage> {
                                                   ),
                                               decoration: BoxDecoration(
                                                 color: isOnPickup
-                                                    ? Colors.green.withOpacity(
-                                                        0.1,
-                                                      )
-                                                    : Colors.blue.withOpacity(
-                                                        0.1,
-                                                      ),
+                                                    ? _accent.withOpacity(0.1)
+                                                    : Colors.blue.withOpacity(0.1),
                                                 borderRadius:
                                                     BorderRadius.circular(20),
                                               ),
@@ -822,7 +824,7 @@ class _TruckMonitorPageState extends State<TruckMonitorPage> {
                                                     : "Idle",
                                                 style: TextStyle(
                                                   color: isOnPickup
-                                                      ? Colors.green
+                                                      ? _accent
                                                       : Colors.blue,
                                                   fontSize: 11,
                                                   fontWeight: FontWeight.bold,
@@ -842,9 +844,20 @@ class _TruckMonitorPageState extends State<TruckMonitorPage> {
                                 scrollDirection: Axis.horizontal,
                                 child: SingleChildScrollView(
                                   child: DataTable(
-                                    headingRowColor: WidgetStateProperty.all(
-                                      Colors.grey.shade100,
+                                    headingRowColor: WidgetStateProperty.all(_surface),
+                                    dataRowColor: WidgetStateProperty.all(_bg),
+                                    headingTextStyle: const TextStyle(
+                                      color: _textSecondary,
+                                      fontWeight: FontWeight.bold,
+                                      fontSize: 12,
                                     ),
+                                    dataTextStyle: const TextStyle(
+                                      color: _textPrimary,
+                                      fontSize: 13,
+                                    ),
+                                    dividerThickness: 1,
+                                    horizontalMargin: 20,
+                                    columnSpacing: 24,
                                     columns: const [
                                       DataColumn(label: Text("Bin ID")),
                                       DataColumn(label: Text("Zone")),
@@ -862,8 +875,8 @@ class _TruckMonitorPageState extends State<TruckMonitorPage> {
                                           states,
                                         ) {
                                           if (isSelected)
-                                            return Colors.orange.shade50;
-                                          if (isFull) return Colors.red.shade50;
+                                            return _accent.withOpacity(0.1);
+                                          if (isFull) return const Color(0xFFFF6B6B).withOpacity(0.1);
                                           return null;
                                         }),
                                         onSelectChanged: (_) {
@@ -886,12 +899,8 @@ class _TruckMonitorPageState extends State<TruckMonitorPage> {
                                                   ),
                                               decoration: BoxDecoration(
                                                 color: isFull
-                                                    ? Colors.red.withOpacity(
-                                                        0.1,
-                                                      )
-                                                    : Colors.teal.withOpacity(
-                                                        0.1,
-                                                      ),
+                                                    ? const Color(0xFFFF6B6B).withOpacity(0.1)
+                                                    : Colors.teal.withOpacity(0.1),
                                                 borderRadius:
                                                     BorderRadius.circular(20),
                                               ),
@@ -899,7 +908,7 @@ class _TruckMonitorPageState extends State<TruckMonitorPage> {
                                                 isFull ? "Full" : "OK",
                                                 style: TextStyle(
                                                   color: isFull
-                                                      ? Colors.red
+                                                      ? const Color(0xFFFF6B6B)
                                                       : Colors.teal,
                                                   fontSize: 11,
                                                   fontWeight: FontWeight.bold,
@@ -936,38 +945,63 @@ class _TruckMonitorPageState extends State<TruckMonitorPage> {
     final isOnPickup = truck["currentTaskId"] != null;
 
     return Container(
-      color: Colors.orange.shade50,
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+      decoration: BoxDecoration(
+        color: _card,
+        border: const Border(top: BorderSide(color: _border)),
+      ),
       child: Row(
         children: [
           Icon(
-            Icons.local_shipping,
-            color: isOnPickup ? Colors.green : Colors.blue,
+            Icons.local_shipping_rounded,
+            color: isOnPickup ? _accent : Colors.blue,
+            size: 24,
           ),
-          const SizedBox(width: 10),
-          Text(
-            "${truck["truckNumber"] ?? "–"}  ·  ${truck["driverName"] ?? "–"}",
-            style: const TextStyle(fontWeight: FontWeight.bold),
+          const SizedBox(width: 16),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  truck["truckNumber"] ?? "–",
+                  style: const TextStyle(
+                    fontWeight: FontWeight.bold,
+                    color: _textPrimary,
+                    fontSize: 14,
+                  ),
+                ),
+                Text(
+                  truck["driverName"] ?? "–",
+                  style: const TextStyle(
+                    color: _textSecondary,
+                    fontSize: 12,
+                  ),
+                ),
+              ],
+            ),
           ),
           const SizedBox(width: 16),
           Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
             decoration: BoxDecoration(
-              color: isOnPickup ? Colors.green : Colors.blue,
-              borderRadius: BorderRadius.circular(20),
+              color: isOnPickup ? _accent.withOpacity(0.1) : Colors.blue.withOpacity(0.1),
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(color: isOnPickup ? _accent.withOpacity(0.2) : Colors.blue.withOpacity(0.2)),
             ),
             child: Text(
-              isOnPickup ? "On Active Pickup" : "Idle",
-              style: const TextStyle(color: Colors.white, fontSize: 12),
+              isOnPickup ? "ACTIVE" : "IDLE",
+              style: TextStyle(
+                color: isOnPickup ? _accent : Colors.blue,
+                fontSize: 10,
+                fontWeight: FontWeight.w900,
+                letterSpacing: 0.5,
+              ),
             ),
           ),
-          if (isOnPickup) ...[
-            const SizedBox(width: 12),
-            _ActivePickupChip(taskId: truck["currentTaskId"]),
-          ],
-          const Spacer(),
+          const SizedBox(width: 16),
           IconButton(
-            icon: const Icon(Icons.close, size: 18),
+            icon: const Icon(Icons.close_rounded, size: 20, color: _textSecondary),
             onPressed: () => setState(() => _selectedTruckId = null),
             padding: EdgeInsets.zero,
             constraints: const BoxConstraints(),
@@ -988,12 +1022,19 @@ class _TruckMonitorPageState extends State<TruckMonitorPage> {
     final isFull = bin["maxFill"] >= 90;
 
     return Container(
-      color: Colors.orange.shade50,
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+      decoration: BoxDecoration(
+        color: _card,
+        border: const Border(top: BorderSide(color: _border)),
+      ),
       child: Row(
         children: [
-          Icon(Icons.delete_outline, color: isFull ? Colors.red : Colors.teal),
-          const SizedBox(width: 10),
+          Icon(
+            Icons.delete_outline_rounded,
+            color: isFull ? const Color(0xFFFF6B6B) : Colors.teal,
+            size: 24,
+          ),
+          const SizedBox(width: 16),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -1001,11 +1042,18 @@ class _TruckMonitorPageState extends State<TruckMonitorPage> {
               children: [
                 Text(
                   "Bin: ${bin["binId"]}",
-                  style: const TextStyle(fontWeight: FontWeight.bold),
+                  style: const TextStyle(
+                    fontWeight: FontWeight.bold,
+                    color: _textPrimary,
+                    fontSize: 14,
+                  ),
                 ),
                 Text(
                   bin["address"] ?? "",
-                  style: const TextStyle(fontSize: 11, color: Colors.grey),
+                  style: const TextStyle(
+                    fontSize: 12,
+                    color: _textSecondary,
+                  ),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                 ),
@@ -1014,19 +1062,25 @@ class _TruckMonitorPageState extends State<TruckMonitorPage> {
           ),
           const SizedBox(width: 16),
           Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
             decoration: BoxDecoration(
-              color: isFull ? Colors.red : Colors.teal,
-              borderRadius: BorderRadius.circular(20),
+              color: isFull ? const Color(0xFFFF6B6B).withOpacity(0.1) : Colors.teal.withOpacity(0.1),
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(color: isFull ? const Color(0xFFFF6B6B).withOpacity(0.2) : Colors.teal.withOpacity(0.2)),
             ),
             child: Text(
-              "${bin["maxFill"]}% Full",
-              style: const TextStyle(color: Colors.white, fontSize: 12),
+              "${bin["maxFill"]}% FULL",
+              style: TextStyle(
+                color: isFull ? const Color(0xFFFF6B6B) : Colors.teal,
+                fontSize: 10,
+                fontWeight: FontWeight.w900,
+                letterSpacing: 0.5,
+              ),
             ),
           ),
-          const Spacer(),
+          const SizedBox(width: 16),
           IconButton(
-            icon: const Icon(Icons.close, size: 18),
+            icon: const Icon(Icons.close_rounded, size: 20, color: _textSecondary),
             onPressed: () => setState(() => _selectedBinId = null),
             padding: EdgeInsets.zero,
             constraints: const BoxConstraints(),
@@ -1040,7 +1094,9 @@ class _TruckMonitorPageState extends State<TruckMonitorPage> {
     showDialog(
       context: context,
       builder: (_) => AlertDialog(
-        title: Text("🗑️ Bin: ${bin["binId"]}"),
+        backgroundColor: _surface,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24), side: const BorderSide(color: _border)),
+        title: Text("🗑️ Bin: ${bin["binId"]}", style: const TextStyle(color: _textPrimary, fontWeight: FontWeight.bold)),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -1049,11 +1105,12 @@ class _TruckMonitorPageState extends State<TruckMonitorPage> {
             _infoRow("Ward", bin["ward"]),
             _infoRow("Zone", bin["zone"]),
             _infoRow("Fill Level", "${bin["maxFill"]}%"),
-            const Divider(),
+            const Divider(color: _border),
             const Text(
               "Sub-bin Levels:",
-              style: TextStyle(fontWeight: FontWeight.bold),
+              style: TextStyle(fontWeight: FontWeight.bold, color: _accent, fontSize: 12),
             ),
+            const SizedBox(height: 8),
             ...(bin["subBins"] as Map<String, dynamic>).entries.map(
               (entry) => _infoRow(
                 entry.key,
@@ -1065,7 +1122,7 @@ class _TruckMonitorPageState extends State<TruckMonitorPage> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: const Text("Close"),
+            child: const Text("CLOSE", style: TextStyle(color: _accent, fontWeight: FontWeight.bold)),
           ),
         ],
       ),
@@ -1073,7 +1130,7 @@ class _TruckMonitorPageState extends State<TruckMonitorPage> {
   }
 
   Widget _infoRow(String label, String value) => Padding(
-    padding: const EdgeInsets.symmetric(vertical: 2),
+    padding: const EdgeInsets.symmetric(vertical: 4),
     child: Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -1081,10 +1138,10 @@ class _TruckMonitorPageState extends State<TruckMonitorPage> {
           width: 80,
           child: Text(
             "$label:",
-            style: const TextStyle(fontWeight: FontWeight.bold),
+            style: const TextStyle(fontWeight: FontWeight.bold, color: _textSecondary, fontSize: 13),
           ),
         ),
-        Expanded(child: Text(value)),
+        Expanded(child: Text(value, style: const TextStyle(color: _textPrimary, fontSize: 13))),
       ],
     ),
   );

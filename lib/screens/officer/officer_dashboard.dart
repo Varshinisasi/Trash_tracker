@@ -6,6 +6,15 @@ import 'truck_monitor_page.dart';
 import 'bin_monitor_page.dart';
 import '../../services/auth_service.dart';
 
+// ─── THEME COLORS ───────────────────────────────────────────────────────────
+const _bg = Color(0xFF0D1117);
+const _surface = Color(0xFF161B22);
+const _card = Color(0xFF21262D);
+const _accent = Color(0xFF39D353);
+const _textPrimary = Color(0xFFE6EDF3);
+const _textSecondary = Color(0xFF8B949E);
+const _border = Color(0xFF30363D);
+
 class OfficerDashboard extends StatefulWidget {
   const OfficerDashboard({super.key});
 
@@ -62,6 +71,7 @@ class _OfficerDashboardState extends State<OfficerDashboard> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor: _bg,
       body: Column(
         children: [
           /// TOP BAR
@@ -69,23 +79,18 @@ class _OfficerDashboardState extends State<OfficerDashboard> {
             height: 60,
             width: double.infinity,
             decoration: const BoxDecoration(
-              color: Color(0xff4CAF50),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black12,
-                  blurRadius: 6,
-                  offset: Offset(0, 2),
-                ),
-              ],
+              color: _surface,
+              border: Border(bottom: BorderSide(color: _border)),
             ),
             padding: const EdgeInsets.symmetric(horizontal: 24),
             alignment: Alignment.centerLeft,
             child: const Text(
               "Officer Dashboard",
               style: TextStyle(
-                color: Colors.black,
+                color: _textPrimary,
                 fontSize: 20,
-                fontWeight: FontWeight.normal,
+                fontWeight: FontWeight.bold,
+                letterSpacing: -0.5,
               ),
             ),
           ),
@@ -97,7 +102,7 @@ class _OfficerDashboardState extends State<OfficerDashboard> {
                 /// SIDEBAR
                 Container(
                   width: 230,
-                  color: Colors.grey.shade50,
+                  color: _surface,
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -114,7 +119,7 @@ class _OfficerDashboardState extends State<OfficerDashboard> {
                       const Spacer(),
                       Padding(
                         padding: const EdgeInsets.symmetric(horizontal: 20),
-                        child: Divider(color: Colors.grey.shade200),
+                        child: Divider(color: _border),
                       ),
                       const SizedBox(height: 8),
 
@@ -126,16 +131,16 @@ class _OfficerDashboardState extends State<OfficerDashboard> {
                         ),
                         child: ListTile(
                           leading: const Icon(
-                            Icons.logout,
-                            color: Colors.black,
+                            Icons.logout_rounded,
+                            color: Color(0xFFFF6B6B),
                             size: 20,
                           ),
                           title: const Text(
                             "Logout",
                             style: TextStyle(
-                              color: Colors.black,
+                              color: Color(0xFFFF6B6B),
                               fontSize: 14,
-                              fontWeight: FontWeight.normal,
+                              fontWeight: FontWeight.w600,
                             ),
                           ),
                           onTap: _logout,
@@ -147,12 +152,12 @@ class _OfficerDashboardState extends State<OfficerDashboard> {
                 ),
 
                 /// SIDEBAR BORDER
-                Container(width: 1, color: Colors.grey.shade200),
+                Container(width: 1, color: _border),
 
                 /// MAIN CONTENT
                 Expanded(
                   child: Container(
-                    color: Colors.white,
+                    color: _bg,
                     child: pages[selectedIndex],
                   ),
                 ),
@@ -174,12 +179,12 @@ class _OfficerDashboardState extends State<OfficerDashboard> {
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 200),
         decoration: BoxDecoration(
-          color: isSelected ? Colors.green.shade50 : Colors.transparent,
-          borderRadius: BorderRadius.circular(10),
+          color: isSelected ? _accent.withOpacity(0.1) : Colors.transparent,
+          borderRadius: BorderRadius.circular(12),
         ),
         child: ListTile(
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(10),
+            borderRadius: BorderRadius.circular(12),
           ),
           leading: Row(
             mainAxisSize: MainAxisSize.min,
@@ -189,9 +194,7 @@ class _OfficerDashboardState extends State<OfficerDashboard> {
                 width: 3,
                 height: 22,
                 decoration: BoxDecoration(
-                  color: isSelected
-                      ? Colors.green.shade700
-                      : Colors.transparent,
+                  color: isSelected ? _accent : Colors.transparent,
                   borderRadius: BorderRadius.circular(4),
                 ),
               ),
@@ -201,9 +204,7 @@ class _OfficerDashboardState extends State<OfficerDashboard> {
                 children: [
                   Icon(
                     icon,
-                    color: isSelected
-                        ? Colors.green.shade700
-                        : Colors.grey.shade400,
+                    color: isSelected ? _accent : _textSecondary,
                     size: 20,
                   ),
                   if (showBadge)
@@ -214,7 +215,7 @@ class _OfficerDashboardState extends State<OfficerDashboard> {
                         width: 15,
                         height: 15,
                         decoration: const BoxDecoration(
-                          color: Colors.red,
+                          color: Color(0xFFFF6B6B),
                           shape: BoxShape.circle,
                         ),
                         alignment: Alignment.center,
@@ -235,12 +236,11 @@ class _OfficerDashboardState extends State<OfficerDashboard> {
           title: Text(
             title,
             style: TextStyle(
-              color: isSelected ? Colors.green.shade700 : Colors.grey.shade700,
+              color: isSelected ? _accent : _textSecondary,
               fontSize: 14,
-              fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+              fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
             ),
           ),
-          hoverColor: Colors.green.shade50,
           onTap: () => setState(() => selectedIndex = index),
         ),
       ),
@@ -290,58 +290,78 @@ class _OfficerAlertsPage extends StatelessWidget {
         }
 
         return ListView.builder(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.all(20),
           itemCount: docs.length,
           itemBuilder: (context, i) {
             final data = docs[i].data() as Map<String, dynamic>;
             final isUnread = !(data["read"] ?? false);
             final hasDriver = (data["driverName"] ?? "").toString().isNotEmpty;
 
-            return Card(
-              color: isUnread ? Colors.indigo.shade50 : Colors.white,
-              margin: const EdgeInsets.only(bottom: 10),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(14),
-                side: isUnread
-                    ? BorderSide(color: Colors.indigo.shade300, width: 1.5)
-                    : BorderSide.none,
+            return Container(
+              margin: const EdgeInsets.only(bottom: 16),
+              decoration: BoxDecoration(
+                color: _surface,
+                borderRadius: BorderRadius.circular(20),
+                border: Border.all(
+                  color: isUnread ? _accent.withOpacity(0.3) : _border,
+                  width: isUnread ? 1.5 : 1,
+                ),
+                boxShadow: [
+                  if (isUnread)
+                    BoxShadow(
+                      color: _accent.withOpacity(0.05),
+                      blurRadius: 10,
+                      offset: const Offset(0, 4),
+                    ),
+                ],
               ),
               child: InkWell(
-                borderRadius: BorderRadius.circular(14),
+                borderRadius: BorderRadius.circular(20),
                 onTap: () => FirebaseFirestore.instance
                     .collection("officer_notifications")
                     .doc(docs[i].id)
                     .update({"read": true}),
                 child: Padding(
-                  padding: const EdgeInsets.all(14),
+                  padding: const EdgeInsets.all(20),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Row(
                         children: [
-                          CircleAvatar(
-                            radius: 18,
-                            backgroundColor: isUnread
-                                ? Colors.indigo
-                                : Colors.grey.shade300,
+                          Container(
+                            padding: const EdgeInsets.all(10),
+                            decoration: BoxDecoration(
+                              color: isUnread ? _accent.withOpacity(0.1) : _bg,
+                              shape: BoxShape.circle,
+                            ),
                             child: Icon(
-                              hasDriver
-                                  ? Icons.local_shipping
-                                  : Icons.warning_rounded,
-                              color: isUnread ? Colors.white : Colors.grey,
-                              size: 18,
+                              hasDriver ? Icons.local_shipping_rounded : Icons.warning_amber_rounded,
+                              color: isUnread ? _accent : _textSecondary,
+                              size: 20,
                             ),
                           ),
-                          const SizedBox(width: 10),
+                          const SizedBox(width: 16),
                           Expanded(
-                            child: Text(
-                              data["title"] ?? "",
-                              style: TextStyle(
-                                fontWeight: isUnread
-                                    ? FontWeight.bold
-                                    : FontWeight.normal,
-                                fontSize: 14,
-                              ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  data["title"] ?? "",
+                                  style: TextStyle(
+                                    fontWeight: FontWeight.bold,
+                                    fontSize: 16,
+                                    color: isUnread ? _textPrimary : _textSecondary,
+                                  ),
+                                ),
+                                if (data["timestamp"] != null)
+                                  Text(
+                                    _formatTime((data["timestamp"] as dynamic).toDate()),
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      color: _textSecondary.withOpacity(0.7),
+                                    ),
+                                  ),
+                              ],
                             ),
                           ),
                           if (isUnread)
@@ -349,83 +369,60 @@ class _OfficerAlertsPage extends StatelessWidget {
                               width: 8,
                               height: 8,
                               decoration: const BoxDecoration(
-                                color: Colors.indigo,
+                                color: _accent,
                                 shape: BoxShape.circle,
                               ),
                             ),
                         ],
                       ),
-
-                      const SizedBox(height: 8),
+                      const SizedBox(height: 16),
                       Text(
                         data["body"] ?? "",
-                        style: const TextStyle(
-                          fontSize: 13,
-                          color: Colors.black87,
+                        style: TextStyle(
+                          fontSize: 14,
+                          color: _textPrimary.withOpacity(0.9),
+                          height: 1.5,
                         ),
                       ),
-
                       if (hasDriver) ...[
-                        const SizedBox(height: 8),
+                        const SizedBox(height: 16),
                         Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 10,
-                            vertical: 6,
-                          ),
+                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                           decoration: BoxDecoration(
-                            color: Colors.green.shade50,
-                            borderRadius: BorderRadius.circular(8),
-                            border: Border.all(color: Colors.green.shade200),
+                            color: _accent.withOpacity(0.1),
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(color: _accent.withOpacity(0.2)),
                           ),
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              const Icon(
-                                Icons.check_circle,
-                                color: Colors.green,
-                                size: 15,
-                              ),
-                              const SizedBox(width: 6),
+                              const Icon(Icons.check_circle_rounded, color: _accent, size: 16),
+                              const SizedBox(width: 8),
                               Text(
                                 "Accepted by: ${data["driverName"]}",
                                 style: const TextStyle(
-                                  color: Colors.green,
-                                  fontWeight: FontWeight.w600,
-                                  fontSize: 12,
+                                  color: _accent,
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 13,
                                 ),
                               ),
                             ],
                           ),
                         ),
                       ],
-
-                      const SizedBox(height: 8),
+                      const SizedBox(height: 16),
                       Wrap(
                         spacing: 8,
-                        runSpacing: 4,
+                        runSpacing: 8,
                         children: [
                           if ((data["ward"] ?? "").toString().isNotEmpty)
-                            _chip(Icons.location_city, "Ward: ${data["ward"]}"),
+                            _chip(Icons.location_city_rounded, "Ward: ${data["ward"]}"),
                           if ((data["zone"] ?? "").toString().isNotEmpty)
-                            _chip(Icons.grid_view, "Zone: ${data["zone"]}"),
+                            _chip(Icons.grid_view_rounded, "Zone: ${data["zone"]}"),
                           if ((data["binId"] ?? "").toString().isNotEmpty)
-                            _chip(
-                              Icons.delete_outline,
-                              "Bin: ${data["binId"]}",
-                            ),
+                            _chip(Icons.delete_outline_rounded, "Bin: ${data["binId"]}"),
                         ],
                       ),
-
-                      if (data["timestamp"] != null) ...[
-                        const SizedBox(height: 6),
-                        Text(
-                          _formatTime((data["timestamp"] as dynamic).toDate()),
-                          style: const TextStyle(
-                            fontSize: 11,
-                            color: Colors.grey,
-                          ),
-                        ),
-                      ],
                     ],
                   ),
                 ),
@@ -439,18 +436,25 @@ class _OfficerAlertsPage extends StatelessWidget {
 
   Widget _chip(IconData icon, String label) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
       decoration: BoxDecoration(
-        color: Colors.grey.shade100,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: Colors.grey.shade300),
+        color: _bg,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: _border),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 11, color: Colors.grey),
-          const SizedBox(width: 3),
-          Text(label, style: const TextStyle(fontSize: 11, color: Colors.grey)),
+          Icon(icon, size: 14, color: _textSecondary),
+          const SizedBox(width: 8),
+          Text(
+            label,
+            style: TextStyle(
+              fontSize: 12,
+              color: _textSecondary,
+              fontWeight: FontWeight.w500,
+            ),
+          ),
         ],
       ),
     );
@@ -471,25 +475,33 @@ class _OfficerAlertsPage extends StatelessWidget {
 Widget _emptyState(IconData icon, String title, String subtitle) {
   return Center(
     child: Padding(
-      padding: const EdgeInsets.all(32),
+      padding: const EdgeInsets.all(40),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 64, color: Colors.grey.shade300),
-          const SizedBox(height: 16),
+          Container(
+            padding: const EdgeInsets.all(24),
+            decoration: BoxDecoration(
+              color: _surface,
+              shape: BoxShape.circle,
+              border: Border.all(color: _border),
+            ),
+            child: Icon(icon, size: 48, color: _border),
+          ),
+          const SizedBox(height: 24),
           Text(
             title,
-            style: TextStyle(
-              fontSize: 16,
+            style: const TextStyle(
+              fontSize: 18,
               fontWeight: FontWeight.bold,
-              color: Colors.grey.shade600,
+              color: _textPrimary,
             ),
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 12),
           Text(
             subtitle,
             textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 13, color: Colors.grey.shade400),
+            style: TextStyle(fontSize: 14, color: _textSecondary),
           ),
         ],
       ),
@@ -500,21 +512,25 @@ Widget _emptyState(IconData icon, String title, String subtitle) {
 Widget _errorState(String title, String detail) {
   return Center(
     child: Padding(
-      padding: const EdgeInsets.all(32),
+      padding: const EdgeInsets.all(40),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const Icon(Icons.error_outline, size: 48, color: Colors.red),
-          const SizedBox(height: 12),
+          const Icon(Icons.error_outline_rounded, size: 48, color: Color(0xFFFF6B6B)),
+          const SizedBox(height: 20),
           Text(
             title,
-            style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
+            style: const TextStyle(
+              fontSize: 18,
+              fontWeight: FontWeight.bold,
+              color: _textPrimary,
+            ),
           ),
-          const SizedBox(height: 6),
+          const SizedBox(height: 10),
           Text(
             detail,
             textAlign: TextAlign.center,
-            style: const TextStyle(fontSize: 11, color: Colors.grey),
+            style: TextStyle(fontSize: 14, color: _textSecondary),
           ),
         ],
       ),

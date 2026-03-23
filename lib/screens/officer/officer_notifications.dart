@@ -2,6 +2,15 @@ import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 
+// ─── THEME COLORS ───────────────────────────────────────────────────────────
+const _bg = Color(0xFF0D1117);
+const _surface = Color(0xFF161B22);
+const _card = Color(0xFF21262D);
+const _accent = Color(0xFF39D353);
+const _textPrimary = Color(0xFFE6EDF3);
+const _textSecondary = Color(0xFF8B949E);
+const _border = Color(0xFF30363D);
+
 class OfficerNotificationsPage extends StatelessWidget {
   const OfficerNotificationsPage({super.key});
 
@@ -10,13 +19,21 @@ class OfficerNotificationsPage extends StatelessWidget {
     final uid = FirebaseAuth.instance.currentUser!.uid;
 
     return Scaffold(
+      backgroundColor: _bg,
       appBar: AppBar(
-        title: const Text("Officer Notifications"),
-        backgroundColor: Colors.green,
-        foregroundColor: Colors.white,
+        title: const Text("Notifications", style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18)),
+        backgroundColor: _surface,
+        foregroundColor: _textPrimary,
+        elevation: 0,
+        centerTitle: true,
+        bottom: PreferredSize(
+          preferredSize: const Size.fromHeight(1),
+          child: Container(color: _border, height: 1),
+        ),
         actions: [
           IconButton(
-            icon: const Icon(Icons.done_all),
+            icon: const Icon(Icons.done_all_rounded, color: _accent),
+            tooltip: "Mark all as read",
             onPressed: () async {
               final batch = FirebaseFirestore.instance.batch();
               final snapshot = await FirebaseFirestore.instance
@@ -33,16 +50,21 @@ class OfficerNotificationsPage extends StatelessWidget {
               if (context.mounted) {
                 showDialog(
                   context: context,
+                showDialog(
+                  context: context,
                   builder: (ctx) => AlertDialog(
-                    title: const Text("Success"),
-                    content: const Text("All notifications marked as read"),
+                    backgroundColor: _surface,
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24), side: const BorderSide(color: _border)),
+                    title: const Text("Success", style: TextStyle(color: _accent, fontWeight: FontWeight.bold)),
+                    content: const Text("All notifications marked as read", style: TextStyle(color: _textPrimary)),
                     actions: [
                       TextButton(
                         onPressed: () => Navigator.pop(ctx),
-                        child: const Text("OK"),
+                        child: const Text("OK", style: TextStyle(color: _accent, fontWeight: FontWeight.bold)),
                       ),
                     ],
                   ),
+                );
                 );
               }
             },
@@ -57,20 +79,20 @@ class OfficerNotificationsPage extends StatelessWidget {
             .snapshots(),
         builder: (context, snapshot) {
           if (!snapshot.hasData) {
-            return const Center(child: CircularProgressIndicator());
+            return const Center(child: CircularProgressIndicator(color: _accent));
           }
 
           final docs = snapshot.data!.docs;
           if (docs.isEmpty) {
-            return const Center(
+            return Center(
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(Icons.notifications_none, size: 64, color: Colors.grey),
-                  SizedBox(height: 12),
-                  Text(
+                   Icon(Icons.notifications_none_rounded, size: 64, color: _border),
+                  const SizedBox(height: 16),
+                  const Text(
                     "No notifications yet",
-                    style: TextStyle(color: Colors.grey),
+                    style: TextStyle(color: _textSecondary, fontSize: 16),
                   ),
                 ],
               ),
@@ -85,14 +107,15 @@ class OfficerNotificationsPage extends StatelessWidget {
               final data = doc.data() as Map<String, dynamic>;
               final isUnread = !(data["read"] ?? false);
 
-              return Card(
-                color: isUnread ? Colors.green[50] : Colors.white,
-                margin: const EdgeInsets.only(bottom: 10),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(14),
-                  side: isUnread
-                      ? const BorderSide(color: Colors.green, width: 1.5)
-                      : BorderSide.none,
+              return Container(
+                margin: const EdgeInsets.only(bottom: 12),
+                decoration: BoxDecoration(
+                  color: _surface,
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(
+                    color: isUnread ? _accent.withOpacity(0.3) : _border,
+                    width: isUnread ? 1.5 : 1,
+                  ),
                 ),
                 child: InkWell(
                   borderRadius: BorderRadius.circular(14),
@@ -133,10 +156,10 @@ class OfficerNotificationsPage extends StatelessWidget {
                             ),
                             if (isUnread)
                               Container(
-                                width: 8,
-                                height: 8,
+                                width: 10,
+                                height: 10,
                                 decoration: const BoxDecoration(
-                                  color: Colors.green,
+                                  color: _accent,
                                   shape: BoxShape.circle,
                                 ),
                               ),
@@ -182,7 +205,7 @@ class OfficerNotificationsPage extends StatelessWidget {
                               _formatTimestamp(data["timestamp"]),
                               style: const TextStyle(
                                 fontSize: 10,
-                                color: Colors.grey,
+                                color: _textSecondary,
                               ),
                             ),
                           ),
@@ -205,35 +228,25 @@ class OfficerNotificationsPage extends StatelessWidget {
       showDialog(
         context: context,
         builder: (ctx) => AlertDialog(
-          title: const Text("Pickup Assigned"),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text("Driver: ${data["driverName"]}"),
-              Text("Truck: ${data["truckId"]}"),
-              Text("Bin: ${data["binId"]}"),
-              Text("Ward: ${data["ward"]}"),
-            ],
-          ),
+          backgroundColor: _surface,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24), side: const BorderSide(color: _border)),
+          title: Text(type == "pickup_assigned" ? "Pickup Assigned" : "Bin Cleared", style: const TextStyle(color: _accent, fontWeight: FontWeight.bold)),
+          content: type == "pickup_assigned" 
+            ? Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  _dialogRow("Driver", data["driverName"]),
+                  _dialogRow("Truck", data["truckId"]),
+                  _dialogRow("Bin", data["binId"]),
+                  _dialogRow("Ward", data["ward"]),
+                ],
+              )
+            : Text("Bin ${data["binId"]} has been cleared", style: const TextStyle(color: _textPrimary)),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(ctx),
-              child: const Text("CLOSE"),
-            ),
-          ],
-        ),
-      );
-    } else if (type == "bin_cleared" && data["binId"] != null) {
-      showDialog(
-        context: context,
-        builder: (ctx) => AlertDialog(
-          title: const Text("Bin Cleared"),
-          content: Text("Bin ${data["binId"]} has been cleared"),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(ctx),
-              child: const Text("OK"),
+              child: const Text("OK", style: TextStyle(color: _accent, fontWeight: FontWeight.bold)),
             ),
           ],
         ),
@@ -241,10 +254,20 @@ class OfficerNotificationsPage extends StatelessWidget {
     }
   }
 
+  Widget _dialogRow(String label, dynamic value) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: 4),
+    child: Row(
+      children: [
+        Text("$label: ", style: const TextStyle(color: _textSecondary, fontWeight: FontWeight.bold, fontSize: 13)),
+        Text("$value", style: const TextStyle(color: _textPrimary, fontSize: 13)),
+      ],
+    ),
+  );
+
   Color _getTypeColor(String? type) {
     switch (type) {
       case "pickup_assigned":
-        return Colors.green;
+        return _accent;
       case "bin_cleared":
         return Colors.blue;
       default:
@@ -287,16 +310,16 @@ class OfficerNotificationsPage extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
       decoration: BoxDecoration(
-        color: Colors.grey[100],
+        color: _bg,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: Colors.grey.shade300),
+        border: Border.all(color: _border),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 12, color: Colors.grey),
-          const SizedBox(width: 3),
-          Text(label, style: const TextStyle(fontSize: 11, color: Colors.grey)),
+          Icon(icon, size: 12, color: _textSecondary),
+          const SizedBox(width: 4),
+          Text(label, style: const TextStyle(fontSize: 10, color: _textSecondary, fontWeight: FontWeight.bold)),
         ],
       ),
     );

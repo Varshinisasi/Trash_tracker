@@ -1,13 +1,23 @@
 import 'dart:convert';
 import 'dart:typed_data';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:http/http.dart' as http;
-import 'package:firebase_auth/firebase_auth.dart';
 import '../services/auth_service.dart';
 import 'login_screen.dart';
+
+// ─── THEME COLORS ───────────────────────────────────────────────────────────
+const _bg = Color(0xFF0D1117);
+const _surface = Color(0xFF161B22);
+const _card = Color(0xFF21262D);
+const _accent = Color(0xFF39D353);
+const _textPrimary = Color(0xFFE6EDF3);
+const _textSecondary = Color(0xFF8B949E);
+const _border = Color(0xFF30363D);
+const _error = Color(0xFFFF6B6B);
 
 class SignUpScreen extends StatefulWidget {
   const SignUpScreen({super.key});
@@ -53,12 +63,14 @@ class _SignUpScreenState extends State<SignUpScreen> {
     showDialog(
       context: context,
       builder: (_) => AlertDialog(
-        title: const Text("Error"),
-        content: Text(message),
+        backgroundColor: _surface,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        title: const Text("Error", style: TextStyle(color: _error)),
+        content: Text(message, style: const TextStyle(color: _textSecondary)),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: const Text("OK"),
+            child: const Text("OK", style: TextStyle(color: _accent)),
           ),
         ],
       ),
@@ -231,14 +243,50 @@ class _SignUpScreenState extends State<SignUpScreen> {
     }
   }
 
-  InputDecoration inputStyle(String label) {
+  void googleLogin() async {
+    setState(() => isLoading = true);
+    try {
+      final user = await _authService.signInWithGoogle();
+      if (user != null) {
+        final doc = await FirebaseFirestore.instance.collection("users").doc(user.uid).get();
+        if (doc.exists) {
+          if (mounted) {
+            Navigator.pushAndRemoveUntil(
+              context,
+              MaterialPageRoute(builder: (_) => const LoginScreen()),
+              (route) => false,
+            );
+          }
+        }
+      }
+    } catch (e) {
+      showError("Google sign in failed");
+    }
+    setState(() => isLoading = false);
+  }
+
+  InputDecoration _inputStyle(String label, IconData icon) {
     return InputDecoration(
       labelText: label,
+      labelStyle: const TextStyle(color: _textSecondary, fontSize: 13),
+      prefixIcon: Icon(icon, color: _accent, size: 18),
       filled: true,
-      fillColor: Colors.grey.shade100,
-      border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
-        borderSide: BorderSide.none,
+      fillColor: _bg,
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(16),
+        borderSide: const BorderSide(color: _border),
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(16),
+        borderSide: const BorderSide(color: _accent, width: 2),
+      ),
+      errorBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(16),
+        borderSide: const BorderSide(color: _error),
+      ),
+      focusedErrorBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(16),
+        borderSide: const BorderSide(color: _error, width: 2),
       ),
     );
   }
@@ -248,16 +296,17 @@ class _SignUpScreenState extends State<SignUpScreen> {
       onTap: pickLicense,
       child: Container(
         width: double.infinity,
-        padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 12),
+        padding: const EdgeInsets.symmetric(vertical: 20, horizontal: 16),
         decoration: BoxDecoration(
-          color: Colors.grey.shade100,
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: Colors.grey.shade400),
+          color: _bg,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: licenseImageFile == null ? _border : _accent),
         ),
         child: Row(
           children: [
-            const Icon(Icons.upload_file, color: Colors.green),
-            const SizedBox(width: 10),
+            Icon(Icons.badge_outlined,
+                color: licenseImageFile == null ? _textSecondary : _accent, size: 20),
+            const SizedBox(width: 16),
             Expanded(
               child: Text(
                 licenseImageFile == null
@@ -265,12 +314,13 @@ class _SignUpScreenState extends State<SignUpScreen> {
                     : licenseImageFile!.name,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
-                  color: licenseImageFile == null ? Colors.grey : Colors.black,
+                  color: licenseImageFile == null ? _textSecondary : _textPrimary,
+                  fontSize: 14,
                 ),
               ),
             ),
             if (licenseImageFile != null)
-              const Icon(Icons.check_circle, color: Colors.green),
+              const Icon(Icons.check_circle_rounded, color: _accent, size: 20),
           ],
         ),
       ),
@@ -281,25 +331,22 @@ class _SignUpScreenState extends State<SignUpScreen> {
     if (role == "Truck Driver") {
       return Column(
         children: [
-          const SizedBox(height: 15),
-
+          const SizedBox(height: 20),
           TextFormField(
             controller: truckController,
-            decoration: inputStyle("Truck Number"),
+            style: const TextStyle(color: _textPrimary),
+            decoration: _inputStyle("Truck Number", Icons.local_shipping_outlined),
             validator: (v) => mandatoryValidator(v, "Truck Number"),
           ),
-
-          const SizedBox(height: 15),
-
+          const SizedBox(height: 20),
           TextFormField(
             controller: phoneController,
-            decoration: inputStyle("Phone"),
+            style: const TextStyle(color: _textPrimary),
+            decoration: _inputStyle("Phone Number", Icons.phone_outlined),
             validator: (v) => mandatoryValidator(v, "Phone"),
           ),
-
-          const SizedBox(height: 15),
-
-          licenseUploadField(), // ⭐ THIS WAS MISSING
+          const SizedBox(height: 20),
+          licenseUploadField(),
         ],
       );
     }
@@ -307,27 +354,25 @@ class _SignUpScreenState extends State<SignUpScreen> {
     if (role == "Officer") {
       return Column(
         children: [
-          const SizedBox(height: 15),
-
+          const SizedBox(height: 20),
           TextFormField(
             controller: employeeIdController,
-            decoration: inputStyle("Employee ID"),
+            style: const TextStyle(color: _textPrimary),
+            decoration: _inputStyle("Employee ID", Icons.badge_outlined),
             validator: (v) => mandatoryValidator(v, "Employee ID"),
           ),
-
-          const SizedBox(height: 15),
-
+          const SizedBox(height: 20),
           TextFormField(
             controller: areaController,
-            decoration: inputStyle("Area"),
+            style: const TextStyle(color: _textPrimary),
+            decoration: _inputStyle("Assigned Area", Icons.map_outlined),
             validator: (v) => mandatoryValidator(v, "Area"),
           ),
-
-          const SizedBox(height: 15),
-
+          const SizedBox(height: 20),
           TextFormField(
             controller: phoneController,
-            decoration: inputStyle("Phone"),
+            style: const TextStyle(color: _textPrimary),
+            decoration: _inputStyle("Phone Number", Icons.phone_outlined),
             validator: (v) => mandatoryValidator(v, "Phone"),
           ),
         ],
@@ -337,19 +382,18 @@ class _SignUpScreenState extends State<SignUpScreen> {
     if (role == "Resident") {
       return Column(
         children: [
-          const SizedBox(height: 15),
-
+          const SizedBox(height: 20),
           TextFormField(
             controller: locationController,
-            decoration: inputStyle("Location"),
+            style: const TextStyle(color: _textPrimary),
+            decoration: _inputStyle("Residential Location", Icons.home_work_outlined),
             validator: (v) => mandatoryValidator(v, "Location"),
           ),
-
-          const SizedBox(height: 15),
-
+          const SizedBox(height: 20),
           TextFormField(
             controller: phoneController,
-            decoration: inputStyle("Phone"),
+            style: const TextStyle(color: _textPrimary),
+            decoration: _inputStyle("Phone Number", Icons.phone_outlined),
             validator: (v) => mandatoryValidator(v, "Phone"),
           ),
         ],
@@ -358,107 +402,217 @@ class _SignUpScreenState extends State<SignUpScreen> {
 
     return const SizedBox();
   }
-
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xfff2f7f5),
-      body: Center(
-        child: Container(
-          width: 420,
-          padding: const EdgeInsets.all(30),
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(16),
-            boxShadow: [BoxShadow(color: Colors.black12, blurRadius: 15)],
-          ),
-          child: SingleChildScrollView(
-            child: Form(
-              key: _formKey,
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const Text(
-                    "Trash Tracker",
-                    style: TextStyle(
-                      fontSize: 30,
-                      fontWeight: FontWeight.bold,
-                      color: Colors.green,
-                    ),
-                  ),
-
-                  const SizedBox(height: 30),
-
-                  TextFormField(
-                    controller: usernameController,
-                    decoration: inputStyle("Full Name"),
-                    validator: (v) => mandatoryValidator(v, "Full Name"),
-                  ),
-
-                  const SizedBox(height: 15),
-
-                  TextFormField(
-                    controller: emailController,
-                    decoration: inputStyle("Email"),
-                    validator: (v) => mandatoryValidator(v, "Email"),
-                  ),
-
-                  const SizedBox(height: 15),
-
-                  TextFormField(
-                    controller: passwordController,
-                    obscureText: true,
-                    decoration: inputStyle("Password"),
-                    validator: (v) => mandatoryValidator(v, "Password"),
-                  ),
-
-                  const SizedBox(height: 15),
-
-                  DropdownButtonFormField(
-                    value: role,
-                    decoration: inputStyle("Role"),
-                    items: const [
-                      DropdownMenuItem(
-                        value: "Resident",
-                        child: Text("Resident"),
-                      ),
-                      DropdownMenuItem(
-                        value: "Officer",
-                        child: Text("Officer"),
-                      ),
-                      DropdownMenuItem(
-                        value: "Truck Driver",
-                        child: Text("Truck Driver"),
-                      ),
-                    ],
-                    onChanged: (v) {
-                      setState(() => role = v!);
-                    },
-                  ),
-
-                  roleFields(),
-
-                  const SizedBox(height: 25),
-
-                  SizedBox(
-                    width: double.infinity,
-                    child: ElevatedButton(
-                      onPressed: isLoading ? null : signUp,
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: Colors.green,
-                        padding: const EdgeInsets.symmetric(vertical: 16),
-                      ),
-                      child: isLoading
-                          ? const CircularProgressIndicator(color: Colors.white)
-                          : const Text("Create Account"),
-                    ),
-                  ),
-                ],
+      backgroundColor: _bg,
+      body: Stack(
+        children: [
+          // Background Decoration
+          Positioned(
+            top: -100,
+            left: -100,
+            child: Container(
+              width: 300,
+              height: 300,
+              decoration: BoxDecoration(
+                color: _accent.withOpacity(0.05),
+                shape: BoxShape.circle,
               ),
             ),
           ),
-        ),
+          Center(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.all(24),
+              child: Container(
+                width: 500,
+                padding: const EdgeInsets.all(40),
+                decoration: BoxDecoration(
+                  color: _surface,
+                  borderRadius: BorderRadius.circular(30),
+                  border: Border.all(color: _border),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withOpacity(0.3),
+                      blurRadius: 30,
+                      offset: const Offset(0, 10),
+                    ),
+                  ],
+                ),
+                child: Form(
+                  key: _formKey,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.all(16),
+                        decoration: BoxDecoration(
+                          color: _accent.withOpacity(0.1),
+                          shape: BoxShape.circle,
+                        ),
+                        child: const Icon(Icons.person_add_rounded,
+                            color: _accent, size: 40),
+                      ),
+                      const SizedBox(height: 24),
+                      const Text(
+                        "Join TrashTracker",
+                        style: TextStyle(
+                          fontSize: 28,
+                          fontWeight: FontWeight.w900,
+                          color: _textPrimary,
+                          letterSpacing: -1,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      const Text(
+                        "Create your carbon-neutral account",
+                        style: TextStyle(
+                          color: _textSecondary,
+                          fontSize: 14,
+                        ),
+                      ),
+                      const SizedBox(height: 48),
+                      TextFormField(
+                        controller: usernameController,
+                        style: const TextStyle(color: _textPrimary),
+                        decoration: _inputStyle("Full Name", Icons.person_outline_rounded),
+                        validator: (v) => v!.isEmpty ? "Enter full name" : null,
+                      ),
+                      const SizedBox(height: 20),
+                      TextFormField(
+                        controller: emailController,
+                        style: const TextStyle(color: _textPrimary),
+                        decoration: _inputStyle("Email Address", Icons.email_outlined),
+                        validator: (v) => v!.isEmpty ? "Enter email" : null,
+                      ),
+                      const SizedBox(height: 20),
+                      TextFormField(
+                        controller: passwordController,
+                        obscureText: true,
+                        style: const TextStyle(color: _textPrimary),
+                        decoration: _inputStyle("Password", Icons.lock_outline_rounded),
+                        validator: (v) => v!.isEmpty ? "Enter password" : null,
+                      ),
+                      const SizedBox(height: 20),
+                      DropdownButtonFormField(
+                        value: role,
+                        dropdownColor: _surface,
+                        style: const TextStyle(color: _textPrimary),
+                        decoration: _inputStyle("Account Role", Icons.assignment_ind_outlined),
+                        items: const [
+                          DropdownMenuItem(value: "Resident", child: Text("Resident")),
+                          DropdownMenuItem(value: "Officer", child: Text("Officer")),
+                          DropdownMenuItem(value: "Truck Driver", child: Text("Truck Driver")),
+                        ],
+                        onChanged: (v) => setState(() => role = v!),
+                      ),
+                      roleFields(),
+                      const SizedBox(height: 40),
+                      SizedBox(
+                        width: double.infinity,
+                        height: 56,
+                        child: ElevatedButton(
+                          onPressed: isLoading ? null : signUp,
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: _accent,
+                            foregroundColor: _bg,
+                            elevation: 0,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(16),
+                            ),
+                          ),
+                          child: isLoading
+                              ? const SizedBox(
+                                  width: 24,
+                                  height: 24,
+                                  child: CircularProgressIndicator(color: _bg, strokeWidth: 2))
+                              : const Text(
+                                  "CREATE ACCOUNT",
+                                  style: TextStyle(
+                                      fontWeight: FontWeight.w800,
+                                      fontSize: 16,
+                                      letterSpacing: 1),
+                                ),
+                        ),
+                      ),
+                      const SizedBox(height: 20),
+                      Row(
+                        children: [
+                          const Expanded(child: Divider(color: _border)),
+                          Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 16),
+                            child: Text("OR", style: TextStyle(color: _textSecondary, fontSize: 12)),
+                          ),
+                          const Expanded(child: Divider(color: _border)),
+                        ],
+                      ),
+                      const SizedBox(height: 20),
+                      SizedBox(
+                        width: double.infinity,
+                        height: 56,
+                        child: OutlinedButton(
+                          onPressed: isLoading ? null : googleLogin,
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: _textPrimary,
+                            side: const BorderSide(color: _border),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(16),
+                            ),
+                            padding: const EdgeInsets.symmetric(horizontal: 16),
+                          ),
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              SizedBox(
+                                height: 24,
+                                width: 24,
+                                child: Image.network(
+                                  "https://www.gstatic.com/images/branding/product/2x/googleg_48dp.png",
+                                  errorBuilder: (context, error, stackTrace) => const Icon(Icons.account_circle, color: _accent),
+                                ),
+                              ),
+                              const SizedBox(width: 12),
+                              const Flexible(
+                                child: Text(
+                                  "Continue with Google",
+                                  style: TextStyle(
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 32),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          const Text("Already have an account?",
+                              style: TextStyle(color: _textSecondary, fontSize: 14)),
+                          TextButton(
+                            onPressed: () {
+                              Navigator.pop(context);
+                            },
+                            child: const Text("Sign In",
+                                style: TextStyle(
+                                    color: _accent,
+                                    fontWeight: FontWeight.bold,
+                                    fontSize: 14)),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
 }
+

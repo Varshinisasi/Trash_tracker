@@ -9,6 +9,17 @@ import '../../services/cloudinary_service.dart';
 // ─────────────────────────────────────────────
 // MAIN SCREEN
 // ─────────────────────────────────────────────
+// ─── THEME COLORS ───────────────────────────────────────────────────────────
+const _bg = Color(0xFF0D1117);
+const _surface = Color(0xFF161B22);
+const _card = Color(0xFF21262D);
+const _accent = Color(0xFF39D353);
+const _accentDim = Color(0xFF238636);
+const _textPrimary = Color(0xFFE6EDF3);
+const _textSecondary = Color(0xFF8B949E);
+const _border = Color(0xFF30363D);
+const _error = Color(0xFFFF6B6B);
+
 class ComplaintStatusScreen extends StatelessWidget {
   const ComplaintStatusScreen({super.key});
 
@@ -25,24 +36,25 @@ class ComplaintStatusScreen extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 const Text(
-                  "My Complaints",
+                  "Activity Tracker",
                   style: TextStyle(
                     fontSize: 22,
                     fontWeight: FontWeight.w700,
-                    color: Color(0xff1a1a1a),
+                    color: _textPrimary,
+                    letterSpacing: -0.5,
                   ),
                 ),
-                const SizedBox(height: 2),
-                Text(
-                  "Track and manage your submitted complaints",
-                  style: TextStyle(fontSize: 13, color: Colors.grey.shade500),
-                ),
                 const SizedBox(height: 4),
+                const Text(
+                  "Monitor the progress of your waste reports",
+                  style: TextStyle(fontSize: 13, color: _textSecondary),
+                ),
+                const SizedBox(height: 20),
                 TabBar(
-                  labelColor: Colors.green.shade700,
-                  unselectedLabelColor: Colors.grey.shade500,
-                  indicatorColor: Colors.green.shade700,
-                  indicatorWeight: 2.5,
+                  labelColor: _accent,
+                  unselectedLabelColor: _textSecondary,
+                  indicatorColor: _accent,
+                  indicatorWeight: 2,
                   labelStyle: const TextStyle(
                     fontWeight: FontWeight.w600,
                     fontSize: 13,
@@ -51,19 +63,17 @@ class ComplaintStatusScreen extends StatelessWidget {
                     fontWeight: FontWeight.w500,
                     fontSize: 13,
                   ),
-                  dividerColor: Colors.grey.shade200,
+                  dividerColor: _border,
+                  indicatorSize: TabBarIndicatorSize.label,
                   tabs: const [
                     Tab(text: "Pending"),
-                    Tab(text: "In Progress"),
+                    Tab(text: "Ongoing"),
                     Tab(text: "Resolved"),
                   ],
                 ),
               ],
             ),
           ),
-
-          const SizedBox(height: 12),
-
           const Expanded(
             child: TabBarView(
               children: [
@@ -79,9 +89,6 @@ class ComplaintStatusScreen extends StatelessWidget {
   }
 }
 
-// ─────────────────────────────────────────────
-// COMPLAINT LIST
-// ─────────────────────────────────────────────
 class ComplaintList extends StatelessWidget {
   final String status;
   const ComplaintList({super.key, required this.status});
@@ -97,32 +104,22 @@ class ComplaintList extends StatelessWidget {
           .where("status", isEqualTo: status)
           .snapshots(),
       builder: (context, snapshot) {
-        if (!snapshot.hasData) {
-          return const Center(
-            child: CircularProgressIndicator(color: Color(0xff4CAF50)),
-          );
+        if (snapshot.connectionState == ConnectionState.waiting) {
+          return const Center(child: CircularProgressIndicator(color: _accent));
         }
 
-        final complaints = snapshot.data!.docs;
+        final complaints = snapshot.data?.docs ?? [];
 
         if (complaints.isEmpty) {
           return Center(
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(
-                  Icons.inbox_rounded,
-                  size: 52,
-                  color: Colors.grey.shade300,
-                ),
-                const SizedBox(height: 10),
+                Icon(Icons.inbox_outlined, size: 48, color: _border),
+                const SizedBox(height: 16),
                 Text(
-                  "No ${_tabLabel(status).toLowerCase()} complaints",
-                  style: TextStyle(
-                    fontSize: 14,
-                    color: Colors.grey.shade400,
-                    fontWeight: FontWeight.w500,
-                  ),
+                  "No ${status.replaceAll('-', ' ')} reports",
+                  style: const TextStyle(color: _textSecondary, fontSize: 14),
                 ),
               ],
             ),
@@ -130,9 +127,9 @@ class ComplaintList extends StatelessWidget {
         }
 
         return ListView.separated(
-          padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
+          padding: const EdgeInsets.all(24),
           itemCount: complaints.length,
-          separatorBuilder: (_, _) => const SizedBox(height: 10),
+          separatorBuilder: (_, __) => const SizedBox(height: 12),
           itemBuilder: (context, index) {
             final doc = complaints[index];
             final data = doc.data() as Map<String, dynamic>;
@@ -142,23 +139,8 @@ class ComplaintList extends StatelessWidget {
       },
     );
   }
-
-  String _tabLabel(String s) {
-    switch (s) {
-      case "in-progress":
-        return "In Progress";
-      case "resolved":
-        return "Resolved";
-      default:
-        return "Pending";
-    }
-  }
 }
 
-// ─────────────────────────────────────────────
-// COMPLAINT CARD — uniform horizontal layout
-// Fixed 80×80 thumbnail on left, content on right
-// ─────────────────────────────────────────────
 class _ComplaintCard extends StatelessWidget {
   final String docId;
   final Map<String, dynamic> data;
@@ -173,181 +155,149 @@ class _ComplaintCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final imageUrl = data["imageUrl"] as String?;
-    final publicId = data["publicId"] as String?;
     final description = (data["description"] ?? "") as String;
     final timestamp = data["timestamp"] as Timestamp?;
-    final hasImage = imageUrl != null && imageUrl.isNotEmpty;
+    final category = data["category"] as String? ?? "General";
+    final addr = data["address"] as String? ?? "Location not specified";
 
     return Container(
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: Colors.grey.shade100),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.04),
-            blurRadius: 8,
-            offset: const Offset(0, 2),
-          ),
-        ],
+        color: _surface,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: _border),
       ),
-      clipBehavior: Clip.antiAlias,
-      child: IntrinsicHeight(
-        // ← makes left thumbnail stretch full card height
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            // ── Left thumbnail — always 80px wide, full card height ──
-            MouseRegion(
-              cursor: hasImage
-                  ? SystemMouseCursors.click
-                  : SystemMouseCursors.basic,
-              child: GestureDetector(
-                onTap: hasImage
-                    ? () => _openImageViewer(context, imageUrl)
-                    : null,
-                child: Stack(
-                  children: [
-                    Container(
-                      width: 88,
-                      color: Colors.grey.shade100,
-                      child: hasImage
-                          ? Image.network(
-                              imageUrl,
-                              width: 88,
-                              fit: BoxFit.cover,
-                              loadingBuilder: (_, child, p) => p == null
-                                  ? child
-                                  : Center(
-                                      child: SizedBox(
-                                        width: 18,
-                                        height: 18,
-                                        child: CircularProgressIndicator(
-                                          color: Colors.grey.shade400,
-                                          strokeWidth: 2,
-                                        ),
-                                      ),
-                                    ),
-                              errorBuilder: (_, _, _) => Center(
-                                child: Icon(
-                                  Icons.broken_image_rounded,
-                                  color: Colors.grey.shade400,
-                                  size: 22,
-                                ),
-                              ),
-                            )
-                          : Center(
-                              child: Icon(
-                                Icons.image_not_supported_rounded,
-                                color: Colors.grey.shade300,
-                                size: 22,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsets.all(16),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                // Category & Date
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 4,
+                            ),
+                            decoration: BoxDecoration(
+                              color: _accent.withOpacity(0.1),
+                              borderRadius: BorderRadius.circular(6),
+                            ),
+                            child: Text(
+                              category,
+                              style: const TextStyle(
+                                color: _accent,
+                                fontSize: 10,
+                                fontWeight: FontWeight.bold,
                               ),
                             ),
-                    ),
-
-                    // Expand icon — only if image exists
-                    if (hasImage)
-                      Positioned(
-                        bottom: 5,
-                        right: 5,
-                        child: Container(
-                          padding: const EdgeInsets.all(3),
-                          decoration: BoxDecoration(
-                            color: Colors.black.withOpacity(0.4),
-                            borderRadius: BorderRadius.circular(4),
                           ),
-                          child: const Icon(
-                            Icons.open_in_full_rounded,
-                            color: Colors.white,
-                            size: 10,
-                          ),
-                        ),
+                          const SizedBox(width: 8),
+                          if (timestamp != null)
+                            Text(
+                              _formatDate(timestamp.toDate()),
+                              style: const TextStyle(
+                                color: _textSecondary,
+                                fontSize: 11,
+                              ),
+                            ),
+                        ],
                       ),
-                  ],
-                ),
-              ),
-            ),
-
-            // ── Thin divider line ────────────────────────────
-            Container(width: 1, color: Colors.grey.shade100),
-
-            // ── Right content ────────────────────────────────
-            Expanded(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(14, 11, 14, 11),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    // Date
-                    if (timestamp != null) ...[
+                      const SizedBox(height: 12),
                       Text(
-                        _formatDate(timestamp.toDate()),
-                        style: TextStyle(
-                          fontSize: 11,
-                          color: Colors.grey.shade400,
+                        description.isNotEmpty
+                            ? description
+                            : "No detailed description provided.",
+                        style: const TextStyle(
+                          color: _textPrimary,
+                          fontSize: 14,
+                          height: 1.5,
                         ),
                       ),
-                      const SizedBox(height: 5),
-                    ],
-
-                    // Description
-                    Text(
-                      description.isNotEmpty
-                          ? description
-                          : "No description provided",
-                      style: TextStyle(
-                        fontSize: 13,
-                        height: 1.45,
-                        color: description.isNotEmpty
-                            ? const Color(0xff2a2a2a)
-                            : Colors.grey.shade400,
-                      ),
-                    ),
-
-                    // Edit link — pending only
-                    if (status == "pending") ...[
-                      const SizedBox(height: 10),
-                      MouseRegion(
-                        cursor: SystemMouseCursors.click,
-                        child: GestureDetector(
-                          onTap: () => showDialog(
-                            context: context,
-                            builder: (_) => _EditComplaintDialog(
-                              docId: docId,
-                              oldDescription: description,
-                              imageUrl: imageUrl,
-                              publicId: publicId,
+                      const SizedBox(height: 12),
+                      Row(
+                        children: [
+                          const Icon(
+                            Icons.location_on_outlined,
+                            size: 14,
+                            color: _textSecondary,
+                          ),
+                          const SizedBox(width: 4),
+                          Expanded(
+                            child: Text(
+                              addr,
+                              style: const TextStyle(
+                                color: _textSecondary,
+                                fontSize: 12,
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
                             ),
                           ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Icon(
-                                Icons.edit_rounded,
-                                size: 12,
-                                color: Colors.green.shade600,
-                              ),
-                              const SizedBox(width: 4),
-                              Text(
-                                "Edit",
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w600,
-                                  color: Colors.green.shade600,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
+                        ],
                       ),
                     ],
-                  ],
+                  ),
+                ),
+                if (imageUrl != null) ...[
+                  const SizedBox(width: 16),
+                  _buildImagePreview(context, imageUrl),
+                ],
+              ],
+            ),
+          ),
+          if (status == "pending") ...[
+            const Divider(color: _border, height: 1),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+              child: TextButton.icon(
+                onPressed: () => _showEditDialog(context),
+                icon: const Icon(Icons.edit_outlined, size: 16, color: _accent),
+                label: const Text(
+                  "Update Report",
+                  style: TextStyle(color: _accent, fontSize: 13),
                 ),
               ),
             ),
           ],
+        ],
+      ),
+    );
+  }
+
+  Widget _buildImagePreview(BuildContext context, String url) {
+    return GestureDetector(
+      onTap: () => _openImageViewer(context, url),
+      child: Hero(
+        tag: url,
+        child: Container(
+          width: 80,
+          height: 80,
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: _border),
+            image: DecorationImage(image: NetworkImage(url), fit: BoxFit.cover),
+          ),
         ),
+      ),
+    );
+  }
+
+  void _showEditDialog(BuildContext context) {
+    showDialog(
+      context: context,
+      builder: (_) => _EditComplaintDialog(
+        docId: docId,
+        oldDescription: data["description"] ?? "",
+        imageUrl: data["imageUrl"],
+        publicId: data["publicId"],
       ),
     );
   }
@@ -355,61 +305,30 @@ class _ComplaintCard extends StatelessWidget {
   void _openImageViewer(BuildContext context, String imageUrl) {
     showDialog(
       context: context,
-      barrierColor: Colors.black87,
+      barrierColor: Colors.black.withOpacity(0.9),
       builder: (_) => Dialog(
         backgroundColor: Colors.transparent,
-        insetPadding: const EdgeInsets.all(24),
-        child: Stack(
-          alignment: Alignment.center,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
           children: [
-            ClipRRect(
-              borderRadius: BorderRadius.circular(12),
-              child: InteractiveViewer(
-                panEnabled: true,
-                minScale: 0.8,
-                maxScale: 4.0,
-                child: Image.network(
-                  imageUrl,
-                  fit: BoxFit.contain,
-                  loadingBuilder: (_, child, p) => p == null
-                      ? child
-                      : const SizedBox(
-                          width: 48,
-                          height: 48,
-                          child: CircularProgressIndicator(
-                            color: Colors.white,
-                            strokeWidth: 2,
-                          ),
-                        ),
-                  errorBuilder: (_, _, _) => const Icon(
-                    Icons.broken_image_rounded,
-                    color: Colors.white54,
-                    size: 60,
+            Stack(
+              children: [
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(16),
+                  child: InteractiveViewer(child: Image.network(imageUrl)),
+                ),
+                Positioned(
+                  top: 10,
+                  right: 10,
+                  child: IconButton(
+                    icon: const CircleAvatar(
+                      backgroundColor: Colors.black54,
+                      child: Icon(Icons.close, color: Colors.white),
+                    ),
+                    onPressed: () => Navigator.pop(context),
                   ),
                 ),
-              ),
-            ),
-            Positioned(
-              top: 0,
-              right: 0,
-              child: MouseRegion(
-                cursor: SystemMouseCursors.click,
-                child: GestureDetector(
-                  onTap: () => Navigator.pop(context),
-                  child: Container(
-                    padding: const EdgeInsets.all(7),
-                    decoration: BoxDecoration(
-                      color: Colors.black.withOpacity(0.5),
-                      shape: BoxShape.circle,
-                    ),
-                    child: const Icon(
-                      Icons.close_rounded,
-                      color: Colors.white,
-                      size: 16,
-                    ),
-                  ),
-                ),
-              ),
+              ],
             ),
           ],
         ),
@@ -418,27 +337,10 @@ class _ComplaintCard extends StatelessWidget {
   }
 
   String _formatDate(DateTime dt) {
-    const months = [
-      "Jan",
-      "Feb",
-      "Mar",
-      "Apr",
-      "May",
-      "Jun",
-      "Jul",
-      "Aug",
-      "Sep",
-      "Oct",
-      "Nov",
-      "Dec",
-    ];
-    return "${dt.day} ${months[dt.month - 1]} ${dt.year}";
+    return "${dt.day}/${dt.month}/${dt.year}";
   }
 }
 
-// ─────────────────────────────────────────────
-// EDIT DIALOG
-// ─────────────────────────────────────────────
 class _EditComplaintDialog extends StatefulWidget {
   final String docId;
   final String oldDescription;
@@ -448,8 +350,8 @@ class _EditComplaintDialog extends StatefulWidget {
   const _EditComplaintDialog({
     required this.docId,
     required this.oldDescription,
-    required this.imageUrl,
-    required this.publicId,
+    this.imageUrl,
+    this.publicId,
   });
 
   @override
@@ -458,10 +360,7 @@ class _EditComplaintDialog extends StatefulWidget {
 
 class _EditComplaintDialogState extends State<_EditComplaintDialog> {
   late TextEditingController controller;
-  Uint8List? newImage;
-  bool removeImage = false;
   bool loading = false;
-  String? errorMsg;
 
   @override
   void initState() {
@@ -470,293 +369,73 @@ class _EditComplaintDialogState extends State<_EditComplaintDialog> {
   }
 
   @override
-  void dispose() {
-    controller.dispose();
-    super.dispose();
-  }
-
-  Future<void> pickImage() async {
-    final picked = await ImagePicker().pickImage(
-      source: ImageSource.gallery,
-      imageQuality: 85,
-    );
-    if (picked != null) {
-      final bytes = await picked.readAsBytes();
-      setState(() {
-        newImage = bytes;
-        removeImage = false;
-      });
-    }
-  }
-
-  Future<void> save() async {
-    setState(() {
-      loading = true;
-      errorMsg = null;
-    });
-    try {
-      String? imageUrl = widget.imageUrl;
-      String? publicId = widget.publicId;
-
-      if (newImage != null) {
-        final result = await CloudinaryService.uploadImage(newImage!);
-        imageUrl = result!["secure_url"];
-        publicId = result["public_id"];
-      }
-      if (removeImage) {
-        imageUrl = null;
-        publicId = null;
-      }
-
-      await FirebaseFirestore.instance
-          .collection("complaints")
-          .doc(widget.docId)
-          .update({
-            "description": controller.text.trim(),
-            "imageUrl": imageUrl,
-            "publicId": publicId,
-          });
-
-      if (mounted) Navigator.pop(context);
-    } catch (e) {
-      debugPrint(e.toString());
-      setState(() {
-        errorMsg = "Failed to save. Please try again.";
-      });
-    }
-    if (mounted) setState(() => loading = false);
-  }
-
-  @override
   Widget build(BuildContext context) {
-    final showNew = newImage != null;
-    final showExisting =
-        !showNew && (widget.imageUrl?.isNotEmpty ?? false) && !removeImage;
-
     return AlertDialog(
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      backgroundColor: _surface,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
       title: const Text(
-        "Edit Complaint",
-        style: TextStyle(fontWeight: FontWeight.w700, fontSize: 17),
+        "Update Report",
+        style: TextStyle(color: _textPrimary, fontSize: 18),
       ),
-      content: SizedBox(
-        width: 420,
-        child: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              _sectionLabel("Description"),
-              const SizedBox(height: 6),
-              TextField(
-                controller: controller,
-                maxLines: 3,
-                decoration: InputDecoration(
-                  hintText: "Describe your complaint...",
-                  filled: true,
-                  fillColor: Colors.grey.shade50,
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(10),
-                    borderSide: BorderSide(color: Colors.grey.shade200),
-                  ),
-                  enabledBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(10),
-                    borderSide: BorderSide(color: Colors.grey.shade200),
-                  ),
-                  focusedBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(10),
-                    borderSide: const BorderSide(
-                      color: Color(0xff4CAF50),
-                      width: 1.5,
-                    ),
-                  ),
-                  contentPadding: const EdgeInsets.all(12),
-                ),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          TextField(
+            controller: controller,
+            maxLines: 4,
+            style: const TextStyle(color: _textPrimary),
+            decoration: InputDecoration(
+              filled: true,
+              fillColor: _bg,
+              hintText: "Edit description...",
+              hintStyle: const TextStyle(color: _textSecondary),
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(12),
+                borderSide: const BorderSide(color: _border),
               ),
-
-              const SizedBox(height: 18),
-              _sectionLabel("Image"),
-              const SizedBox(height: 8),
-
-              ClipRRect(
-                borderRadius: BorderRadius.circular(10),
-                child: Container(
-                  width: double.infinity,
-                  height: 150,
-                  color: Colors.grey.shade100,
-                  child: showNew
-                      ? Image.memory(
-                          newImage!,
-                          fit: BoxFit.contain,
-                          width: double.infinity,
-                        )
-                      : showExisting
-                      ? Image.network(
-                          widget.imageUrl!,
-                          fit: BoxFit.contain,
-                          width: double.infinity,
-                          loadingBuilder: (_, child, p) => p == null
-                              ? child
-                              : const Center(
-                                  child: CircularProgressIndicator(
-                                    color: Color(0xff4CAF50),
-                                  ),
-                                ),
-                          errorBuilder: (_, _, _) => Center(
-                            child: Icon(
-                              Icons.broken_image_rounded,
-                              color: Colors.grey.shade400,
-                              size: 32,
-                            ),
-                          ),
-                        )
-                      : Center(
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Icon(
-                                Icons.image_not_supported_rounded,
-                                size: 32,
-                                color: Colors.grey.shade400,
-                              ),
-                              const SizedBox(height: 6),
-                              Text(
-                                "No image",
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  color: Colors.grey.shade400,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                ),
-              ),
-
-              const SizedBox(height: 10),
-
-              Wrap(
-                spacing: 8,
-                children: [
-                  OutlinedButton.icon(
-                    onPressed: loading ? null : pickImage,
-                    icon: const Icon(Icons.photo_library_rounded, size: 15),
-                    label: Text(
-                      !showNew && !showExisting ? "Add Image" : "Replace",
-                    ),
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: const Color(0xff4CAF50),
-                      side: const BorderSide(color: Color(0xff4CAF50)),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 14,
-                        vertical: 8,
-                      ),
-                      textStyle: const TextStyle(fontSize: 12),
-                    ),
-                  ),
-                  if (showNew || showExisting)
-                    OutlinedButton.icon(
-                      onPressed: loading
-                          ? null
-                          : () => setState(() {
-                              newImage = null;
-                              removeImage = true;
-                            }),
-                      icon: const Icon(Icons.hide_image_rounded, size: 15),
-                      label: const Text("Remove"),
-                      style: OutlinedButton.styleFrom(
-                        foregroundColor: Colors.red.shade400,
-                        side: BorderSide(color: Colors.red.shade300),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 14,
-                          vertical: 8,
-                        ),
-                        textStyle: const TextStyle(fontSize: 12),
-                      ),
-                    ),
-                ],
-              ),
-
-              if (errorMsg != null) ...[
-                const SizedBox(height: 12),
-                Container(
-                  padding: const EdgeInsets.all(10),
-                  decoration: BoxDecoration(
-                    color: Colors.red.shade50,
-                    borderRadius: BorderRadius.circular(8),
-                    border: Border.all(color: Colors.red.shade200),
-                  ),
-                  child: Row(
-                    children: [
-                      Icon(
-                        Icons.error_outline,
-                        color: Colors.red.shade400,
-                        size: 15,
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Text(
-                          errorMsg!,
-                          style: TextStyle(
-                            fontSize: 12,
-                            color: Colors.red.shade700,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ],
+            ),
           ),
-        ),
+        ],
       ),
       actions: [
         TextButton(
-          onPressed: loading ? null : () => Navigator.pop(context),
-          child: Text("Cancel", style: TextStyle(color: Colors.grey.shade600)),
+          onPressed: () => Navigator.pop(context),
+          child: const Text("Cancel", style: TextStyle(color: _textSecondary)),
         ),
         ElevatedButton(
-          onPressed: loading ? null : save,
+          onPressed: loading ? null : _save,
           style: ElevatedButton.styleFrom(
-            backgroundColor: const Color(0xff4CAF50),
-            foregroundColor: Colors.white,
-            elevation: 0,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(8),
-            ),
-            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+            backgroundColor: _accent,
+            foregroundColor: _bg,
+            shape:
+                RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
           ),
           child: loading
               ? const SizedBox(
-                  width: 16,
-                  height: 16,
-                  child: CircularProgressIndicator(
-                    color: Colors.white,
-                    strokeWidth: 2,
-                  ),
+                  width: 20,
+                  height: 20,
+                  child: CircularProgressIndicator(strokeWidth: 2, color: _bg),
                 )
-              : const Text(
-                  "Save Changes",
-                  style: TextStyle(fontWeight: FontWeight.w600),
-                ),
+              : const Text("Save Changes"),
         ),
       ],
     );
   }
 
-  Widget _sectionLabel(String text) => Text(
-    text,
-    style: const TextStyle(
-      fontSize: 13,
-      fontWeight: FontWeight.w600,
-      color: Colors.black54,
-    ),
-  );
+  Future<void> _save() async {
+    setState(() => loading = true);
+    try {
+      await FirebaseFirestore.instance
+          .collection("complaints")
+          .doc(widget.docId)
+          .update({"description": controller.text.trim()});
+      if (mounted) Navigator.pop(context);
+    } catch (e) {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(e.toString())));
+    } finally {
+      if (mounted) setState(() => loading = false);
+    }
+  }
 }

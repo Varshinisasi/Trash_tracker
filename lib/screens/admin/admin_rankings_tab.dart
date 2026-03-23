@@ -1,6 +1,20 @@
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 
+// ─── THEME COLORS ───────────────────────────────────────────────────────────
+const _bg = Color(0xFF0D1117);
+const _surface = Color(0xFF161B22);
+const _card = Color(0xFF21262D);
+const _accent = Color(0xFF39D353);
+const _textPrimary = Color(0xFFE6EDF3);
+const _textSecondary = Color(0xFF8B949E);
+const _border = Color(0xFF30363D);
+const _success = Color(0xFF238636);
+
+const _gold = Color(0xFFFFD700);
+const _silver = Color(0xFFC0C0C0);
+const _bronze = Color(0xFFCD7F32);
+
 class AdminRankingsTab extends StatelessWidget {
   const AdminRankingsTab({super.key});
 
@@ -12,8 +26,7 @@ class AdminRankingsTab extends StatelessWidget {
           .orderBy("completed", descending: true)
           .snapshots(),
       builder: (context, statsSnap) {
-        if (!statsSnap.hasData)
-          return const Center(child: CircularProgressIndicator());
+        if (!statsSnap.hasData) return const Center(child: CircularProgressIndicator(color: _accent));
 
         final statsDocs = statsSnap.data!.docs;
 
@@ -23,8 +36,7 @@ class AdminRankingsTab extends StatelessWidget {
               .where("role", isEqualTo: "driver")
               .get(),
           builder: (context, usersSnap) {
-            if (!usersSnap.hasData)
-              return const Center(child: CircularProgressIndicator());
+            if (!usersSnap.hasData) return const Center(child: CircularProgressIndicator(color: _accent));
 
             final usersMap = {
               for (final d in usersSnap.data!.docs)
@@ -32,147 +44,33 @@ class AdminRankingsTab extends StatelessWidget {
             };
 
             return SingleChildScrollView(
-              padding: const EdgeInsets.all(24),
+              padding: const EdgeInsets.only(bottom: 40),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text(
-                    "Driver Rankings",
-                    style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    "Ranked by completed pickups — state wide",
-                    style: TextStyle(color: Colors.grey.shade500, fontSize: 13),
-                  ),
-                  const SizedBox(height: 24),
+                  const Text("Global Leaderboard", style: TextStyle(fontSize: 28, fontWeight: FontWeight.bold, color: _textPrimary, letterSpacing: -0.5)),
+                  const SizedBox(height: 8),
+                  const Text("Top performing units ranked by successful pickups", style: TextStyle(fontSize: 14, color: _textSecondary)),
+                  const SizedBox(height: 40),
 
-                  // ── Top 3 podium
-                  if (statsDocs.length >= 3) _podium(statsDocs, usersMap),
+                  // ── Podium
+                  if (statsDocs.length >= 3) _buildPodium(statsDocs, usersMap),
 
-                  const SizedBox(height: 20),
+                  const SizedBox(height: 48),
+                  const Text("Full Hierarchy", style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: _textPrimary)),
+                  const SizedBox(height: 16),
 
-                  // ── Full list
+                  // ── List
                   ...List.generate(statsDocs.length, (i) {
                     final doc = statsDocs[i];
                     final stats = doc.data() as Map<String, dynamic>;
                     final driver = usersMap[doc.id] ?? {};
                     final rank = i + 1;
-                    final done = (stats["completed"] as num?)?.toInt() ?? 0;
-                    final acc = (stats["accepted"] as num?)?.toInt() ?? 0;
-                    final rej = (stats["rejected"] as num?)?.toInt() ?? 0;
-
-                    final rankColor = rank == 1
-                        ? const Color(0xffFFD700)
-                        : rank == 2
-                        ? const Color(0xffC0C0C0)
-                        : rank == 3
-                        ? const Color(0xffCD7F32)
-                        : Colors.grey.shade300;
-
-                    return Container(
-                      margin: const EdgeInsets.only(bottom: 10),
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 16,
-                        vertical: 12,
-                      ),
-                      decoration: BoxDecoration(
-                        color: rank <= 3
-                            ? rankColor.withOpacity(0.06)
-                            : Colors.grey.shade50,
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(
-                          color: rank <= 3 ? rankColor : Colors.grey.shade200,
-                          width: rank <= 3 ? 1.5 : 1,
-                        ),
-                      ),
-                      child: Row(
-                        children: [
-                          // rank badge
-                          Container(
-                            width: 34,
-                            height: 34,
-                            decoration: BoxDecoration(
-                              color: rankColor,
-                              shape: BoxShape.circle,
-                            ),
-                            alignment: Alignment.center,
-                            child: Text(
-                              "#$rank",
-                              style: TextStyle(
-                                color: rank <= 3
-                                    ? Colors.white
-                                    : Colors.grey.shade600,
-                                fontWeight: FontWeight.bold,
-                                fontSize: 12,
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 14),
-
-                          // avatar
-                          CircleAvatar(
-                            radius: 18,
-                            backgroundColor: Colors.green.shade100,
-                            child: Text(
-                              (driver["name"] ?? "D")[0].toUpperCase(),
-                              style: TextStyle(
-                                color: Colors.green.shade800,
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 12),
-
-                          // name + location
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  driver["name"] ?? "Driver $rank",
-                                  style: const TextStyle(
-                                    fontWeight: FontWeight.bold,
-                                  ),
-                                ),
-                                Text(
-                                  [
-                                    if (driver["zone"] != null) driver["zone"],
-                                    if (driver["state"] != null)
-                                      driver["state"],
-                                  ].join(" · "),
-                                  style: TextStyle(
-                                    fontSize: 11,
-                                    color: Colors.grey.shade500,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-
-                          // stats
-                          Column(
-                            crossAxisAlignment: CrossAxisAlignment.end,
-                            children: [
-                              Text(
-                                "$done",
-                                style: TextStyle(
-                                  fontSize: 20,
-                                  fontWeight: FontWeight.bold,
-                                  color: rank <= 3 ? rankColor : Colors.green,
-                                ),
-                              ),
-                              Text(
-                                "$acc✓  $rej✗",
-                                style: TextStyle(
-                                  fontSize: 11,
-                                  color: Colors.grey.shade500,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ],
-                      ),
+                    
+                    return _RankingCard(
+                      rank: rank,
+                      data: driver,
+                      stats: stats,
                     );
                   }),
                 ],
@@ -184,72 +82,114 @@ class AdminRankingsTab extends StatelessWidget {
     );
   }
 
-  Widget _podium(
-    List<QueryDocumentSnapshot> docs,
-    Map<String, Map<String, dynamic>> usersMap,
-  ) {
-    Widget _podiumTile(int rank, QueryDocumentSnapshot doc, double height) {
-      final stats = doc.data() as Map<String, dynamic>;
-      final driver = usersMap[doc.id] ?? {};
-      final done = (stats["completed"] as num?)?.toInt() ?? 0;
-      final colors = {
-        1: const Color(0xffFFD700),
-        2: const Color(0xffC0C0C0),
-        3: const Color(0xffCD7F32),
-      };
-      final color = colors[rank]!;
-      final medals = {1: "🥇", 2: "🥈", 3: "🥉"};
+  Widget _buildPodium(List<QueryDocumentSnapshot> docs, Map<String, Map<String, dynamic>> usersMap) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.end,
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        _PodiumPosition(rank: 2, doc: docs[1], driver: usersMap[docs[1].id] ?? {}, height: 120),
+        const SizedBox(width: 20),
+        _PodiumPosition(rank: 1, doc: docs[0], driver: usersMap[docs[0].id] ?? {}, height: 160),
+        const SizedBox(width: 20),
+        _PodiumPosition(rank: 3, doc: docs[2], driver: usersMap[docs[2].id] ?? {}, height: 90),
+      ],
+    );
+  }
+}
 
-      return Expanded(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.end,
-          children: [
-            Text(medals[rank]!, style: const TextStyle(fontSize: 28)),
-            const SizedBox(height: 4),
-            Text(
-              driver["name"] ?? "Driver",
-              style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
-              textAlign: TextAlign.center,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
-            Text(
-              "$done pickups",
-              style: TextStyle(fontSize: 11, color: Colors.grey.shade500),
-            ),
-            const SizedBox(height: 6),
-            Container(
-              height: height,
-              margin: const EdgeInsets.symmetric(horizontal: 6),
-              decoration: BoxDecoration(
-                color: color,
-                borderRadius: const BorderRadius.vertical(
-                  top: Radius.circular(8),
-                ),
-              ),
-              alignment: Alignment.center,
-              child: Text(
-                "#$rank",
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontWeight: FontWeight.bold,
-                  fontSize: 16,
-                ),
-              ),
-            ),
-          ],
-        ),
-      );
-    }
+class _PodiumPosition extends StatelessWidget {
+  final int rank;
+  final QueryDocumentSnapshot doc;
+  final Map<String, dynamic> driver;
+  final double height;
+  const _PodiumPosition({required this.rank, required this.doc, required this.driver, required this.height});
 
-    return SizedBox(
-      height: 220,
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.end,
+  @override
+  Widget build(BuildContext context) {
+    final stats = doc.data() as Map<String, dynamic>;
+    final done = (stats["completed"] as num?)?.toInt() ?? 0;
+    final color = rank == 1 ? _gold : (rank == 2 ? _silver : _bronze);
+
+    return Expanded(
+      child: Column(
         children: [
-          _podiumTile(2, docs[1], 100),
-          _podiumTile(1, docs[0], 140),
-          _podiumTile(3, docs[2], 70),
+          CircleAvatar(
+            radius: rank == 1 ? 32 : 26,
+            backgroundColor: color.withOpacity(0.1),
+            child: Text((driver["name"] ?? "?")[0].toUpperCase(), style: TextStyle(color: color, fontWeight: FontWeight.bold, fontSize: rank == 1 ? 24 : 18)),
+          ),
+          const SizedBox(height: 12),
+          Text(driver["name"] ?? "Unit", style: const TextStyle(color: _textPrimary, fontWeight: FontWeight.bold, fontSize: 13), textAlign: TextAlign.center, maxLines: 1),
+          Text("$done", style: TextStyle(color: color, fontWeight: FontWeight.w900, fontSize: 16)),
+          const SizedBox(height: 12),
+          Container(
+            height: height,
+            decoration: BoxDecoration(
+              gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [color.withOpacity(0.4), color.withOpacity(0.05)]),
+              borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),
+              border: Border.all(color: color.withOpacity(0.3)),
+            ),
+            alignment: Alignment.topCenter,
+            padding: const EdgeInsets.only(top: 12),
+            child: Text("#$rank", style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 20)),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _RankingCard extends StatelessWidget {
+  final int rank;
+  final Map<String, dynamic> data, stats;
+  const _RankingCard({required this.rank, required this.data, required this.stats});
+
+  @override
+  Widget build(BuildContext context) {
+    final done = (stats["completed"] as num?)?.toInt() ?? 0;
+    final color = rank == 1 ? _gold : (rank == 2 ? _silver : (rank == 3 ? _bronze : _border));
+    final isTop = rank <= 3;
+
+    return Container(
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: _surface,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: isTop ? color.withOpacity(0.5) : _border),
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 32,
+            height: 32,
+            decoration: BoxDecoration(color: isTop ? color.withOpacity(0.1) : Colors.transparent, shape: BoxShape.circle),
+            alignment: Alignment.center,
+            child: Text("$rank", style: TextStyle(color: isTop ? color : _textSecondary, fontWeight: FontWeight.bold)),
+          ),
+          const SizedBox(width: 16),
+          CircleAvatar(
+            backgroundColor: _textSecondary.withOpacity(0.1),
+            radius: 18,
+            child: Text((data["name"] ?? "?")[0].toUpperCase(), style: const TextStyle(color: _textSecondary, fontWeight: FontWeight.bold, fontSize: 12)),
+          ),
+          const SizedBox(width: 16),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(data["name"] ?? "Standard Unit", style: const TextStyle(color: _textPrimary, fontWeight: FontWeight.bold, fontSize: 14)),
+                Text("Zone: ${data["zone"] ?? 'Global'}", style: const TextStyle(color: _textSecondary, fontSize: 11)),
+              ],
+            ),
+          ),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Text("$done", style: TextStyle(color: isTop ? color : _success, fontWeight: FontWeight.bold, fontSize: 18)),
+              const Text("PICKUPS", style: TextStyle(color: _textSecondary, fontSize: 9, letterSpacing: 1)),
+            ],
+          ),
         ],
       ),
     );

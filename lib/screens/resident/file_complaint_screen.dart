@@ -10,6 +10,17 @@ import 'package:http/http.dart' as http;
 
 import '../../services/location_service.dart';
 
+// ─── THEME COLORS ───────────────────────────────────────────────────────────
+const _bg = Color(0xFF0D1117);
+const _surface = Color(0xFF161B22);
+const _card = Color(0xFF21262D);
+const _accent = Color(0xFF39D353);
+const _accentDim = Color(0xFF238636);
+const _textPrimary = Color(0xFFE6EDF3);
+const _textSecondary = Color(0xFF8B949E);
+const _border = Color(0xFF30363D);
+const _error = Color(0xFFFF6B6B);
+
 class FileComplaintScreen extends StatefulWidget {
   const FileComplaintScreen({super.key});
 
@@ -25,15 +36,14 @@ class _FileComplaintScreenState extends State<FileComplaintScreen> {
   final TextEditingController descriptionController = TextEditingController();
 
   bool isLoading = false;
-
   String selectedCategory = "Garbage Overflow";
 
   double? latitude;
   double? longitude;
-  String address = "Location not fetched yet";
+  String address = "Click to fetch location";
   String area = "";
 
-  List<String> categories = [
+  final List<String> categories = [
     "Garbage Overflow",
     "Illegal Dumping",
     "Broken Bin",
@@ -41,193 +51,71 @@ class _FileComplaintScreenState extends State<FileComplaintScreen> {
     "Other",
   ];
 
-  /// 📸 Pick Image
   Future<void> pickImage() async {
-    print("DEBUG: Opening image picker");
-
     final pickedFile = await picker.pickImage(
       source: ImageSource.gallery,
       imageQuality: 70,
-      maxWidth: 1280,
-      maxHeight: 1280,
     );
     if (pickedFile != null) {
-      print("DEBUG: Image selected");
-
       if (kIsWeb) {
         _webImage = await pickedFile.readAsBytes();
-        print("DEBUG: Web image bytes loaded");
       } else {
         _selectedImage = File(pickedFile.path);
-        print("DEBUG: Mobile image path: ${pickedFile.path}");
       }
-
       setState(() {});
-    } else {
-      print("DEBUG: No image selected");
     }
   }
 
-  Future<Uint8List> compressImage(Uint8List imageBytes) async {
-    final compressed = await FlutterImageCompress.compressWithList(
-      imageBytes,
-      quality: 60,
-      minWidth: 1024,
-      minHeight: 1024,
-    );
-
-    print("DEBUG: Original size = ${imageBytes.length}");
-    print("DEBUG: Compressed size = ${compressed.length}");
-
-    return compressed;
-  }
-
-  /// ☁️ Upload Image to Cloudinary
   Future<String?> uploadToCloudinary(Uint8List imageBytes) async {
-    print("DEBUG: Preparing image for upload");
-
-    Uint8List finalBytes;
-
-    if (kIsWeb) {
-      /// Compression not supported on web
-      print("DEBUG: Web detected - skipping compression");
-      finalBytes = imageBytes;
-    } else {
-      /// Compress only on mobile
-      print("DEBUG: Compressing mobile image");
-      finalBytes = await compressImage(imageBytes);
-    }
-
     const cloudName = "dh1ls0psw";
     const uploadPreset = "trash_tracker_upload";
-
-    String fileName = "complaint_${DateTime.now().millisecondsSinceEpoch}.jpg";
-
     final url = Uri.parse(
       "https://api.cloudinary.com/v1_1/$cloudName/image/upload",
     );
-
-    var request = http.MultipartRequest("POST", url);
-
-    request.fields['upload_preset'] = uploadPreset;
-    request.fields['folder'] = "complaints";
-
-    request.files.add(
-      http.MultipartFile.fromBytes('file', finalBytes, filename: fileName),
-    );
-
-    var response = await request.send();
-
-    print("DEBUG: Cloudinary response: ${response.statusCode}");
-
-    if (response.statusCode == 200) {
-      var responseData = await response.stream.bytesToString();
-
-      var jsonData = json.decode(responseData);
-
-      String imageUrl = jsonData["secure_url"];
-
-      print("DEBUG: Image uploaded successfully: $imageUrl");
-
-      return imageUrl;
-    } else {
-      print("ERROR: Cloudinary upload failed");
-
-      return null;
-    }
-  }
-
-  /// 🚨 Submit Complaint
-  Future<void> submitComplaint() async {
-    print("DEBUG: Submit button pressed");
-
-    if (_selectedImage == null &&
-        _webImage == null &&
-        descriptionController.text.trim().isEmpty) {
-      print("ERROR: No image and no description");
-
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text("Please add a photo or write a complaint"),
-        ),
+    var request = http.MultipartRequest("POST", url)
+      ..fields['upload_preset'] = uploadPreset
+      ..fields['folder'] = "complaints"
+      ..files.add(
+        http.MultipartFile.fromBytes('file', imageBytes, filename: "file.jpg"),
       );
 
+    var response = await request.send();
+    if (response.statusCode == 200) {
+      var responseData = await response.stream.bytesToString();
+      return json.decode(responseData)["secure_url"];
+    }
+    return null;
+  }
+
+  Future<void> submitComplaint() async {
+    if ((_selectedImage == null && _webImage == null) &&
+        descriptionController.text.trim().isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text("Please provide a photo or description")),
+      );
       return;
     }
 
-    setState(() {
-      isLoading = true;
-    });
+    setState(() => isLoading = true);
 
     try {
       final user = FirebaseAuth.instance.currentUser;
-
-      print("DEBUG: Current user: ${user?.uid}");
-
-      if (user == null) {
-        print("ERROR: User not logged in");
-
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(const SnackBar(content: Text("User not logged in")));
-
-        setState(() {
-          isLoading = false;
-        });
-
-        return;
-      }
-
-      /// 🔹 Fetch location from service
-      print("DEBUG: Fetching location");
+      if (user == null) throw Exception("User not logged in");
 
       final locationData = await LocationService().getLocationData();
-
-      print("DEBUG: Location data received: $locationData");
-
-      if (locationData == null) {
-        print("ERROR: Location data is NULL");
-
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(const SnackBar(content: Text("Unable to get location")));
-
-        setState(() {
-          isLoading = false;
-        });
-
-        return;
-      }
+      if (locationData == null) throw Exception("Could not fetch location");
 
       latitude = locationData["latitude"];
       longitude = locationData["longitude"];
       address = locationData["address"];
       area = locationData["area"];
 
-      print("DEBUG: Latitude = $latitude");
-      print("DEBUG: Longitude = $longitude");
-      print("DEBUG: Address = $address");
-      print("DEBUG: Area = $area");
-
       String? imageUrl;
-
-      /// Upload Image
       if (_webImage != null) {
-        print("DEBUG: Uploading WEB image");
-
         imageUrl = await uploadToCloudinary(_webImage!);
       } else if (_selectedImage != null) {
-        print("DEBUG: Uploading MOBILE image");
-
-        Uint8List imageBytes = await _selectedImage!.readAsBytes();
-
-        imageUrl = await uploadToCloudinary(imageBytes);
+        imageUrl = await uploadToCloudinary(await _selectedImage!.readAsBytes());
       }
-
-      print("DEBUG: Image URL = $imageUrl");
-
-      /// Save complaint to Firestore
-      print("DEBUG: Saving complaint to Firestore");
 
       await FirebaseFirestore.instance.collection("complaints").add({
         "userId": user.uid,
@@ -241,6 +129,7 @@ class _FileComplaintScreenState extends State<FileComplaintScreen> {
         "area": area,
         "timestamp": FieldValue.serverTimestamp(),
       });
+
       await FirebaseFirestore.instance.collection("notifications").add({
         "userId": user.uid,
         "title": "Complaint Submitted",
@@ -248,22 +137,23 @@ class _FileComplaintScreenState extends State<FileComplaintScreen> {
         "timestamp": FieldValue.serverTimestamp(),
         "isRead": false,
       });
-      print("DEBUG: Complaint successfully saved");
 
+      if (!mounted) return;
       showDialog(
         context: context,
         builder: (context) => AlertDialog(
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
+          backgroundColor: _surface,
+          shape:
+              RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+          title: const Text("Success", style: TextStyle(color: _accent)),
+          content: const Text(
+            "Your complaint has been logged successfully.",
+            style: TextStyle(color: _textPrimary),
           ),
-          title: const Text("Success"),
-          content: const Text("Complaint submitted successfully"),
           actions: [
             TextButton(
-              onPressed: () {
-                Navigator.pop(context);
-              },
-              child: const Text("OK"),
+              onPressed: () => Navigator.pop(context),
+              child: const Text("OK", style: TextStyle(color: _accent)),
             ),
           ],
         ),
@@ -275,16 +165,12 @@ class _FileComplaintScreenState extends State<FileComplaintScreen> {
         descriptionController.clear();
       });
     } catch (e) {
-      print("ERROR OCCURRED: $e");
-
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text("Error submitting complaint")),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(e.toString())));
+    } finally {
+      if (mounted) setState(() => isLoading = false);
     }
-
-    setState(() {
-      isLoading = false;
-    });
   }
 
   @override
@@ -296,89 +182,187 @@ class _FileComplaintScreenState extends State<FileComplaintScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text("File Complaint")),
-
+      backgroundColor: Colors.transparent, // Inherit from dashboard
       body: SingleChildScrollView(
-        padding: const EdgeInsets.all(16),
-
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-
-          children: [
-            /// 📍 Location display
-            Card(
-              child: ListTile(
-                leading: const Icon(Icons.location_on),
-                title: Text(address),
-                subtitle: Text(
-                  latitude == null
-                      ? "Location will be fetched on submit"
-                      : "Lat: $latitude, Lng: $longitude",
-                ),
-              ),
+        padding: const EdgeInsets.all(24),
+        child: Center(
+          child: Container(
+            constraints: const BoxConstraints(maxWidth: 600),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                _buildSectionHeader("Reporting Details"),
+                const SizedBox(height: 16),
+                _buildCategoryDropdown(),
+                const SizedBox(height: 16),
+                _buildDescriptionField(),
+                const SizedBox(height: 24),
+                _buildSectionHeader("Evidence (Optional)"),
+                const SizedBox(height: 16),
+                _buildImagePickerArea(),
+                const SizedBox(height: 32),
+                _buildSubmitButton(),
+                const SizedBox(height: 40),
+              ],
             ),
+          ),
+        ),
+      ),
+    );
+  }
 
-            const SizedBox(height: 20),
+  Widget _buildSectionHeader(String title) {
+    return Text(
+      title,
+      style: const TextStyle(
+        color: _textPrimary,
+        fontSize: 16,
+        fontWeight: FontWeight.w600,
+        letterSpacing: -0.2,
+      ),
+    );
+  }
 
-            DropdownButtonFormField<String>(
-              initialValue: selectedCategory,
-              decoration: const InputDecoration(
-                labelText: "Complaint Category",
-                border: OutlineInputBorder(),
-              ),
-              items: categories.map((category) {
-                return DropdownMenuItem(value: category, child: Text(category));
-              }).toList(),
-              onChanged: (value) {
-                setState(() {
-                  selectedCategory = value!;
-                });
-              },
-            ),
+  Widget _buildCategoryDropdown() {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      decoration: BoxDecoration(
+        color: _surface,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: _border),
+      ),
+      child: DropdownButtonHideUnderline(
+        child: DropdownButton<String>(
+          value: selectedCategory,
+          isExpanded: true,
+          dropdownColor: _surface,
+          icon: const Icon(Icons.keyboard_arrow_down_rounded, color: _accent),
+          style: const TextStyle(color: _textPrimary, fontSize: 14),
+          items: categories.map((c) {
+            return DropdownMenuItem(value: c, child: Text(c));
+          }).toList(),
+          onChanged: (v) => setState(() => selectedCategory = v!),
+        ),
+      ),
+    );
+  }
 
-            const SizedBox(height: 20),
+  Widget _buildDescriptionField() {
+    return TextField(
+      controller: descriptionController,
+      maxLines: 5,
+      style: const TextStyle(color: _textPrimary, fontSize: 14),
+      decoration: InputDecoration(
+        hintText: "Tell us more about the issue...",
+        hintStyle: const TextStyle(color: _textSecondary),
+        filled: true,
+        fillColor: _surface,
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: const BorderSide(color: _border),
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: const BorderSide(color: _border),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: const BorderSide(color: _accentDim),
+        ),
+      ),
+    );
+  }
 
-            TextField(
-              controller: descriptionController,
-              maxLines: 4,
-              decoration: const InputDecoration(
-                labelText: "Describe your complaint",
-                border: OutlineInputBorder(),
-              ),
-            ),
-
-            const SizedBox(height: 20),
-
-            if (_webImage != null)
-              Image.memory(_webImage!, height: 200)
-            else if (_selectedImage != null)
-              Image.file(_selectedImage!, height: 200)
-            else
-              const Text("No image selected"),
-
-            const SizedBox(height: 20),
-
-            Center(
-              child: Column(
+  Widget _buildImagePickerArea() {
+    return InkWell(
+      onTap: pickImage,
+      borderRadius: BorderRadius.circular(16),
+      child: Container(
+        height: 200,
+        width: double.infinity,
+        decoration: BoxDecoration(
+          color: _surface,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: _border, width: 1.5),
+        ),
+        child: _selectedImage != null || _webImage != null
+            ? Stack(
+                fit: StackFit.expand,
                 children: [
-                  ElevatedButton(
-                    onPressed: pickImage,
-                    child: const Text("Upload Photo (Optional)"),
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(14),
+                    child: kIsWeb
+                        ? Image.memory(_webImage!, fit: BoxFit.cover)
+                        : Image.file(_selectedImage!, fit: BoxFit.cover),
                   ),
-
-                  const SizedBox(height: 20),
-
-                  isLoading
-                      ? const CircularProgressIndicator()
-                      : ElevatedButton(
-                          onPressed: submitComplaint,
-                          child: const Text("Submit Complaint"),
-                        ),
+                  Positioned(
+                    top: 12,
+                    right: 12,
+                    child: IconButton(
+                      icon: const CircleAvatar(
+                        backgroundColor: _error,
+                        radius: 12,
+                        child: Icon(Icons.close, color: Colors.white, size: 14),
+                      ),
+                      onPressed: () => setState(() {
+                        _selectedImage = null;
+                        _webImage = null;
+                      }),
+                    ),
+                  ),
+                ],
+              )
+            : Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  const Icon(
+                    Icons.add_a_photo_outlined,
+                    color: _accent,
+                    size: 32,
+                  ),
+                  const SizedBox(height: 12),
+                  const Text(
+                    "Upload a photo",
+                    style: TextStyle(
+                      color: _textPrimary,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  const Text(
+                    "Help us identify the problem faster",
+                    style: TextStyle(color: _textSecondary, fontSize: 12),
+                  ),
                 ],
               ),
-            ),
-          ],
+      ),
+    );
+  }
+
+  Widget _buildSubmitButton() {
+    return SizedBox(
+      width: double.infinity,
+      height: 52,
+      child: ElevatedButton(
+        onPressed: isLoading ? null : submitComplaint,
+        style: ElevatedButton.styleFrom(
+          backgroundColor: _accent,
+          foregroundColor: _bg,
+          disabledBackgroundColor: _accentDim.withOpacity(0.3),
+          shape:
+              RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+          elevation: 0,
         ),
+        child: isLoading
+            ? const SizedBox(
+                width: 20,
+                height: 20,
+                child: CircularProgressIndicator(strokeWidth: 2, color: _bg),
+              )
+            : const Text(
+                "Submit Report",
+                style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
+              ),
       ),
     );
   }

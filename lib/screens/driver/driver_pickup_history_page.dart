@@ -1,6 +1,15 @@
 import 'package:flutter/material.dart';
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
+
+// ─── THEME COLORS ───────────────────────────────────────────────────────────
+const _bg = Color(0xFF0D1117);
+const _surface = Color(0xFF161B22);
+const _card = Color(0xFF21262D);
+const _accent = Color(0xFF39D353);
+const _textPrimary = Color(0xFFE6EDF3);
+const _textSecondary = Color(0xFF8B949E);
+const _border = Color(0xFF30363D);
 
 class DriverPickupHistoryPage extends StatelessWidget {
   const DriverPickupHistoryPage({super.key});
@@ -10,10 +19,14 @@ class DriverPickupHistoryPage extends StatelessWidget {
     final uid = FirebaseAuth.instance.currentUser!.uid;
 
     return Scaffold(
+      backgroundColor: _bg,
       appBar: AppBar(
-        title: const Text("Pickup History"),
-        backgroundColor: Colors.teal,
-        foregroundColor: Colors.white,
+        title: const Text("Deployment History",
+            style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18)),
+        backgroundColor: _surface,
+        foregroundColor: _textPrimary,
+        elevation: 0,
+        centerTitle: true,
       ),
       body: StreamBuilder<QuerySnapshot>(
         stream: FirebaseFirestore.instance
@@ -24,31 +37,19 @@ class DriverPickupHistoryPage extends StatelessWidget {
             .snapshots(),
         builder: (context, snapshot) {
           if (snapshot.connectionState == ConnectionState.waiting) {
-            return const Center(child: CircularProgressIndicator());
+            return const Center(child: CircularProgressIndicator(color: _accent));
           }
 
           if (!snapshot.hasData || snapshot.data!.docs.isEmpty) {
-            return const Center(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(Icons.history, size: 64, color: Colors.grey),
-                  SizedBox(height: 12),
-                  Text(
-                    "No completed pickups yet",
-                    style: TextStyle(color: Colors.grey, fontSize: 15),
-                  ),
-                ],
-              ),
-            );
+            return _buildEmptyState();
           }
 
           final docs = snapshot.data!.docs;
 
           return ListView.separated(
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.all(20),
             itemCount: docs.length,
-            separatorBuilder: (_, __) => const SizedBox(height: 10),
+            separatorBuilder: (_, __) => const SizedBox(height: 12),
             itemBuilder: (context, i) {
               final d = docs[i].data() as Map<String, dynamic>;
               final binLocation = d["binLocation"] as Map<String, dynamic>?;
@@ -56,121 +57,7 @@ class DriverPickupHistoryPage extends StatelessWidget {
                   ? (d["completedAt"] as Timestamp).toDate()
                   : null;
 
-              return Card(
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(14),
-                ),
-                elevation: 2,
-                child: Padding(
-                  padding: const EdgeInsets.all(14),
-                  child: Row(
-                    children: [
-                      Container(
-                        width: 36,
-                        height: 36,
-                        decoration: BoxDecoration(
-                          color: Colors.teal.withOpacity(0.1),
-                          shape: BoxShape.circle,
-                          border: Border.all(color: Colors.teal),
-                        ),
-                        alignment: Alignment.center,
-                        child: Text(
-                          "${i + 1}",
-                          style: const TextStyle(
-                            color: Colors.teal,
-                            fontWeight: FontWeight.bold,
-                            fontSize: 13,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              d["binId"] ?? "Bin",
-                              style: const TextStyle(
-                                fontWeight: FontWeight.bold,
-                                fontSize: 14,
-                              ),
-                            ),
-                            const SizedBox(height: 4),
-                            Text(
-                              binLocation?["address"] ?? "",
-                              style: const TextStyle(
-                                fontSize: 12,
-                                color: Colors.grey,
-                              ),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                            const SizedBox(height: 4),
-                            Row(
-                              children: [
-                                if ((binLocation?["ward"] ?? "")
-                                    .toString()
-                                    .isNotEmpty) ...[
-                                  const Icon(
-                                    Icons.location_city,
-                                    size: 11,
-                                    color: Colors.grey,
-                                  ),
-                                  const SizedBox(width: 3),
-                                  Text(
-                                    binLocation?["ward"] ?? "",
-                                    style: const TextStyle(
-                                      fontSize: 11,
-                                      color: Colors.grey,
-                                    ),
-                                  ),
-                                  const SizedBox(width: 10),
-                                ],
-                                if ((binLocation?["zone"] ?? "")
-                                    .toString()
-                                    .isNotEmpty) ...[
-                                  const Icon(
-                                    Icons.grid_view,
-                                    size: 11,
-                                    color: Colors.grey,
-                                  ),
-                                  const SizedBox(width: 3),
-                                  Text(
-                                    binLocation?["zone"] ?? "",
-                                    style: const TextStyle(
-                                      fontSize: 11,
-                                      color: Colors.grey,
-                                    ),
-                                  ),
-                                ],
-                              ],
-                            ),
-                          ],
-                        ),
-                      ),
-                      if (completedAt != null)
-                        Column(
-                          crossAxisAlignment: CrossAxisAlignment.end,
-                          children: [
-                            const Icon(
-                              Icons.check_circle,
-                              color: Colors.green,
-                              size: 18,
-                            ),
-                            const SizedBox(height: 4),
-                            Text(
-                              _fmtDate(completedAt),
-                              style: const TextStyle(
-                                fontSize: 10,
-                                color: Colors.grey,
-                              ),
-                            ),
-                          ],
-                        ),
-                    ],
-                  ),
-                ),
-              );
+              return _buildHistoryCard(i, d, binLocation, completedAt);
             },
           );
         },
@@ -178,10 +65,155 @@ class DriverPickupHistoryPage extends StatelessWidget {
     );
   }
 
+  Widget _buildEmptyState() {
+    return Center(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            padding: const EdgeInsets.all(24),
+            decoration: BoxDecoration(
+              color: _surface,
+              shape: BoxShape.circle,
+              border: Border.all(color: _border),
+            ),
+            child: const Icon(Icons.history_rounded,
+                size: 40, color: _textSecondary),
+          ),
+          const SizedBox(height: 16),
+          const Text(
+            "No Records Found",
+            style: TextStyle(
+                color: _textPrimary, fontSize: 18, fontWeight: FontWeight.bold),
+          ),
+          const SizedBox(height: 8),
+          const Text(
+            "Your completed pickup assignments\nwill appear here.",
+            textAlign: TextAlign.center,
+            style: TextStyle(color: _textSecondary, fontSize: 14),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildHistoryCard(int index, Map<String, dynamic> d,
+      Map<String, dynamic>? binLocation, DateTime? completedAt) {
+    return Container(
+      decoration: BoxDecoration(
+        color: _surface,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: _border),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Row(
+          children: [
+            Container(
+              width: 40,
+              height: 40,
+              decoration: BoxDecoration(
+                color: _bg,
+                shape: BoxShape.circle,
+                border: Border.all(color: _border),
+              ),
+              alignment: Alignment.center,
+              child: Text(
+                "${index + 1}",
+                style: const TextStyle(
+                  color: _accent,
+                  fontWeight: FontWeight.bold,
+                  fontSize: 14,
+                ),
+              ),
+            ),
+            const SizedBox(width: 16),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    d["binId"] ?? "Unknown Bin",
+                    style: const TextStyle(
+                      color: _textPrimary,
+                      fontWeight: FontWeight.bold,
+                      fontSize: 15,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    binLocation?["address"] ?? "Unknown address",
+                    style: const TextStyle(
+                      fontSize: 12,
+                      color: _textSecondary,
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  const SizedBox(height: 8),
+                  Row(
+                    children: [
+                      if (binLocation?["ward"] != null) ...[
+                        _smallChip(Icons.location_city, binLocation!["ward"]),
+                        const SizedBox(width: 8),
+                      ],
+                      if (binLocation?["zone"] != null)
+                        _smallChip(Icons.grid_view, binLocation!["zone"]),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+            if (completedAt != null)
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  const Icon(Icons.check_circle_rounded,
+                      color: _accent, size: 20),
+                  const SizedBox(height: 4),
+                  Text(
+                    _fmtDate(completedAt),
+                    style: const TextStyle(
+                      fontSize: 10,
+                      color: _textSecondary,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ],
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _smallChip(IconData icon, String label) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      decoration: BoxDecoration(
+        color: _bg,
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: _border),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 10, color: _textSecondary),
+          const SizedBox(width: 4),
+          Text(
+            label,
+            style: const TextStyle(color: _textSecondary, fontSize: 10),
+          ),
+        ],
+      ),
+    );
+  }
+
   String _fmtDate(DateTime dt) {
-    final diff = DateTime.now().difference(dt);
-    if (diff.inDays == 0) return "Today";
-    if (diff.inDays == 1) return "Yesterday";
+    final now = DateTime.now();
+    final diff = now.difference(dt);
+    if (diff.inDays == 0 && now.day == dt.day) return "Today";
+    if (diff.inDays <= 1 && now.day != dt.day) return "Yesterday";
     return "${dt.day}/${dt.month}/${dt.year}";
   }
 }
